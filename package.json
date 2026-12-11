@@ -25,7 +25,7 @@
     "@dnd-kit/modifiers": "^9.0.0",
     "@dnd-kit/sortable": "^10.0.0",
     "@dnd-kit/utilities": "^3.2.2",
-    "@doxa-innovations/watch": "0.1.0",
+    "@doxa-innovations/watch": "https://github.com/doxa-innovations/doxa-watch-node/releases/download/v0.1.1/doxa-innovations-watch-0.1.1.tgz",
     "@gsap/react": "^2.1.2",
     "@hookform/resolvers": "^5.4.0",
     "@payloadcms/db-postgres": "3.94.2",
