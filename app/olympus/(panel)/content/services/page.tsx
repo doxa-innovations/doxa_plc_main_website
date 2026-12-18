@@ -24,19 +24,5 @@ export default async function ServicesEditorPage() {
     overrideAccess: true,
   });
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-          Services
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          The six services are fixed. Click a card to read it, the pencil to
-          change the words and the prices.
-        </p>
-      </header>
-
-      <ServicesEditor services={services.docs} />
-    </div>
-  );
+  return <ServicesEditor services={services.docs} />;
 }

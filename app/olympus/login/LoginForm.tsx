@@ -1,66 +1,62 @@
 "use client";
 
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-
+import { useActionState, useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { loginAction, type LoginState } from "../actions";
-
-function SubmitButton() {
-  const { pending } = useFormStatus();
-  return (
-    <Button type="submit" size="lg" disabled={pending} className="w-full">
-      {pending ? "Signing in…" : "Sign in"}
-    </Button>
-  );
-}
+import { Busy } from "../(panel)/_components/controls";
 
 export function LoginForm() {
-  const [state, formAction] = useActionState<LoginState, FormData>(
-    loginAction,
-    {},
-  );
-
+  const [state, action, pending] = useActionState<LoginState, FormData>(loginAction, {});
+  const [visible, setVisible] = useState(false);
+  const [email, setEmail] = useState("");
   return (
-    <form action={formAction} className="space-y-5" noValidate>
-      <div className="space-y-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
+    <form action={action} className="space-y-5">
+      <div className="o-field">
+        <label htmlFor="email">Email</label>
+        <input
+          className="o-input"
           id="email"
           name="email"
           type="email"
           autoComplete="username"
+          spellCheck={false}
           required
-          autoFocus
-          aria-invalid={state.error ? true : undefined}
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          aria-invalid={!!state.error}
         />
       </div>
-
-      <div className="space-y-2">
-        <Label htmlFor="password">Password</Label>
-        <Input
-          id="password"
-          name="password"
-          type="password"
-          autoComplete="current-password"
-          required
-          aria-invalid={state.error ? true : undefined}
-          aria-describedby={state.error ? "login-error" : undefined}
-        />
+      <div className="o-field">
+        <label htmlFor="password">Password</label>
+        <div className="relative">
+          <input
+            className="o-input"
+            id="password"
+            name="password"
+            type={visible ? "text" : "password"}
+            autoComplete="current-password"
+            required
+            aria-invalid={!!state.error}
+            aria-describedby={state.error ? "login-error" : undefined}
+          />
+          <button
+            type="button"
+            className="o-icon"
+            aria-label={visible ? "Hide password" : "Show password"}
+            onClick={() => setVisible((v) => !v)}
+          >
+            {visible ? <EyeOff /> : <Eye />}
+          </button>
+        </div>
+        {state.error && (
+          <p id="login-error" role="alert" className="o-error text-sm">
+            {state.error}
+          </p>
+        )}
       </div>
-
-      {/* One message for every failure. See the note in actions.ts: telling a
-          stranger which half they got wrong is a free account enumerator. */}
-      {state.error && (
-        <p id="login-error" role="alert" className="text-sm text-destructive">
-          {state.error}
-        </p>
-      )}
-
-      <SubmitButton />
+      <button type="submit" disabled={pending} className="o-btn primary w-full">
+        {pending && <Busy />}Sign in
+      </button>
     </form>
   );
 }

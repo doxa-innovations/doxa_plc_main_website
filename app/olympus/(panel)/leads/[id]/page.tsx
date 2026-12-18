@@ -8,6 +8,7 @@ import { getPayloadClient } from "@/lib/payload";
 import type { Lead, Visit } from "@/payload-types";
 import { cn } from "@/lib/utils";
 
+import { LeadEditor } from "./LeadEditor";
 import { Card } from "../../_components/primitives";
 
 export const dynamic = "force-dynamic";
@@ -26,24 +27,13 @@ function formatDateTime(value: string | null | undefined): string {
 }
 
 /** A definition row. Renders nothing when there is no value to show. */
-function Row({
-  label,
-  value,
-  mono,
-}: {
-  label: string;
-  value?: React.ReactNode;
-  mono?: boolean;
-}) {
+function Row({ label, value, mono }: { label: string; value?: React.ReactNode; mono?: boolean }) {
   if (value === null || value === undefined || value === "") return null;
   return (
     <div className="flex gap-4 border-b border-line/60 py-2.5 last:border-0">
-      <dt className="w-40 shrink-0 text-xs text-ink-muted">{label}</dt>
+      <dt className="w-24 sm:w-32 shrink-0 text-xs text-ink-muted">{label}</dt>
       <dd
-        className={cn(
-          "min-w-0 flex-1 break-words text-sm text-ink",
-          mono && "font-mono text-xs",
-        )}
+        className={cn("min-w-0 flex-1 break-words text-sm text-ink", mono && "font-mono text-xs")}
       >
         {value}
       </dd>
@@ -57,9 +47,7 @@ function TouchPanel({ title, touch }: { title: string; touch?: Touch | null }) {
   if (!touch || !touch.channel) {
     return (
       <Card title={title}>
-        <p className="text-sm text-ink-muted">
-          No attribution recorded for this touch.
-        </p>
+        <p className="text-sm text-ink-muted">No attribution recorded for this touch.</p>
       </Card>
     );
   }
@@ -84,11 +72,7 @@ function TouchPanel({ title, touch }: { title: string; touch?: Touch | null }) {
   );
 }
 
-export default async function LeadDetailPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function LeadDetailPage({ params }: { params: Promise<{ id: string }> }) {
   // Guard BEFORE the query. See requireUser: the layout's check does not stop
   // this page rendering customer data into the redirect body.
   await requireUser();
@@ -131,25 +115,18 @@ export default async function LeadDetailPage({
   return (
     <div className="space-y-6">
       <div>
-        <Link
-          href="/olympus/leads"
-          className="inline-flex items-center gap-1.5 text-sm text-ink-muted transition-colors hover:text-ink"
-        >
+        <Link href="/olympus/leads" className="o-text">
           <ArrowLeft className="size-4" strokeWidth={1.75} aria-hidden />
           All leads
         </Link>
         <div className="mt-3 flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-              {lead.name}
-            </h1>
-            <p className="mt-1 text-sm text-ink-muted">
-              {formatDateTime(lead.createdAt)} UTC
-            </p>
+            <h1 className="text-ink">{lead.name}</h1>
+            <p className="mt-1 text-sm text-ink-muted">{formatDateTime(lead.createdAt)} UTC</p>
           </div>
           <a
             href={`mailto:${lead.email}?subject=${encodeURIComponent(`Re: your enquiry to Doxa Innovations`)}`}
-            className="inline-flex items-center gap-2 rounded-full bg-primary px-5 py-2.5 text-sm font-medium text-primary-foreground transition-transform duration-200 active:scale-[0.98]"
+            className="o-btn primary"
           >
             Reply by email
           </a>
@@ -169,8 +146,7 @@ export default async function LeadDetailPage({
                 : "The customer confirmation was not delivered."}
           </p>
           <p className="mt-1 text-ink-muted">
-            The enquiry itself was stored safely. This person may not know their
-            message arrived.
+            The enquiry itself was stored safely. This person may not know their message arrived.
           </p>
           {lead.deliveryError && (
             <p className="mt-2 break-words font-mono text-xs text-ink-muted">
@@ -180,16 +156,13 @@ export default async function LeadDetailPage({
         </div>
       )}
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <Card title="Submission">
           <dl>
             <Row
               label="Email"
               value={
-                <a
-                  href={`mailto:${lead.email}`}
-                  className="text-brand hover:underline"
-                >
+                <a href={`mailto:${lead.email}`} className="text-brand hover:underline">
                   {lead.email}
                 </a>
               }
@@ -199,25 +172,18 @@ export default async function LeadDetailPage({
             <Row label="Country (detected)" value={lead.geoCountry} />
             <Row label="Project type" value={lead.projectType} />
             <Row label="Budget" value={lead.budget} />
-            <Row
-              label="Status"
-              value={
-                <span className="inline-flex rounded-full border border-line bg-panel px-2.5 py-0.5 text-xs capitalize">
-                  {lead.status ?? "new"}
-                </span>
-              }
-            />
           </dl>
         </Card>
 
         <Card title="Message">
-          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">
-            {lead.message}
-          </p>
+          <p className="whitespace-pre-wrap text-sm leading-relaxed text-ink">{lead.message}</p>
         </Card>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <Card title="Follow-up">
+        <LeadEditor id={lead.id} status={lead.status} notes={lead.notes} />
+      </Card>
+      <div className="grid gap-4 xl:grid-cols-2">
         <TouchPanel title="First touch" touch={lead.firstTouch} />
         <TouchPanel title="Last touch, the visit that converted" touch={lead.lastTouch} />
       </div>
@@ -232,25 +198,22 @@ export default async function LeadDetailPage({
       >
         {journey.length === 0 ? (
           <p className="text-sm text-ink-muted">
-            No visits recorded. The enquiry may predate tracking, or the visitor
-            blocked the beacon.
+            No visits recorded. The enquiry may predate tracking, or the visitor blocked the beacon.
           </p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[40rem] text-sm">
               <thead>
                 <tr className="border-b border-line text-left">
-                  {["When", "Channel", "Campaign", "Landing page", "Device"].map(
-                    (h) => (
-                      <th
-                        key={h}
-                        scope="col"
-                        className="whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted"
-                      >
-                        {h}
-                      </th>
-                    ),
-                  )}
+                  {["When", "Channel", "Campaign", "Landing page", "Device"].map((h) => (
+                    <th
+                      key={h}
+                      scope="col"
+                      className="whitespace-nowrap px-3 py-2 text-xs font-semibold uppercase tracking-[0.08em] text-ink-muted"
+                    >
+                      {h}
+                    </th>
+                  ))}
                 </tr>
               </thead>
               <tbody>
@@ -259,9 +222,7 @@ export default async function LeadDetailPage({
                     <td className="whitespace-nowrap px-3 py-2.5 text-ink-muted">
                       {formatDateTime(v.createdAt)}
                     </td>
-                    <td className="whitespace-nowrap px-3 py-2.5 text-ink">
-                      {v.channel ?? "—"}
-                    </td>
+                    <td className="whitespace-nowrap px-3 py-2.5 text-ink">{v.channel ?? "—"}</td>
                     <td className="whitespace-nowrap px-3 py-2.5 text-ink-muted">
                       {v.utmCampaign ?? "—"}
                     </td>
@@ -286,11 +247,7 @@ export default async function LeadDetailPage({
             value={lead.visitorId ?? "None. Analytics cookies were declined."}
             mono={Boolean(lead.visitorId)}
           />
-          <Row
-            label="Daily hash"
-            value={lead.visitorHash}
-            mono
-          />
+          <Row label="Daily hash" value={lead.visitorHash} mono />
           <Row label="Lead ID" value={String(lead.id)} mono />
           <Row
             label="Internal notification"
@@ -301,10 +258,10 @@ export default async function LeadDetailPage({
             value={lead.confirmationSent ? "Delivered" : "Not delivered"}
           />
         </dl>
-        <p className="mt-4 text-xs leading-relaxed text-ink-muted/80">
-          The daily hash is a salted digest of IP and user agent that rotates at
-          midnight UTC. It cannot be reversed into an IP address, and it is the
-          only identifier held for visitors who declined cookies.
+        <p className="mt-4 text-xs leading-relaxed text-ink-muted">
+          The daily hash is a salted digest of IP and user agent that rotates at midnight UTC. It
+          cannot be reversed into an IP address, and it is the only identifier held for visitors who
+          declined cookies.
         </p>
       </Card>
     </div>

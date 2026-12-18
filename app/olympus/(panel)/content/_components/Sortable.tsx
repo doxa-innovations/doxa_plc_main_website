@@ -1,206 +1,119 @@
 "use client";
-
-import { useId, useState, useTransition } from "react";
-import {
-  DndContext,
-  KeyboardSensor,
-  PointerSensor,
-  closestCenter,
-  useSensor,
-  useSensors,
-  type DragEndEvent,
-} from "@dnd-kit/core";
-import {
-  restrictToParentElement,
-  restrictToVerticalAxis,
-} from "@dnd-kit/modifiers";
-import {
-  SortableContext,
-  arrayMove,
-  rectSortingStrategy,
-  sortableKeyboardCoordinates,
-  useSortable,
-  verticalListSortingStrategy,
-} from "@dnd-kit/sortable";
+import { useId, type ReactNode } from "react";
+import { DndContext, PointerSensor, useSensor, useSensors, closestCenter } from "@dnd-kit/core";
+import { SortableContext, useSortable, verticalListSortingStrategy } from "@dnd-kit/sortable";
+import { restrictToParentElement, restrictToVerticalAxis } from "@dnd-kit/modifiers";
 import { CSS } from "@dnd-kit/utilities";
-import { GripVertical } from "lucide-react";
+import { ArrowDown, ArrowUp, GripVertical } from "lucide-react";
 
-import { cn } from "@/lib/utils";
+type Move = (from: number, to: number) => void;
+type Tools = { grip: ReactNode; arrows: ReactNode };
 
-import { reorderEntries, type Collection } from "../actions";
-
-/**
- * Drag to reorder, replacing the "order" number field.
- *
- * Asking someone to type 10, 20, 30 to arrange three cards is making a person
- * do arithmetic to express a spatial idea. The new sequence is written back as
- * evenly spaced numbers by `reorderEntries`.
- *
- * The list is optimistic: it moves immediately and persists in the background,
- * because a drag that visibly snaps back while a request completes feels
- * broken even when it succeeds. A failed save restores the previous order and
- * says so.
- *
- * `PointerSensor` has an activation distance so a click on the card (which
- * opens the detail drawer) is not swallowed as a micro-drag. Keyboard sorting
- * is wired up too, which is the part drag-and-drop UIs usually drop.
- */
-export function SortableArea<T extends { id: string | number }>({
-  items,
-  collection,
-  layout = "list",
-  className,
+export function Sortable({
+  ids,
+  move,
+  label,
   children,
 }: {
-  items: T[];
-  collection: Collection;
-  layout?: "list" | "grid";
-  className?: string;
-  children: (item: T) => React.ReactNode;
+  ids: string[];
+  move: Move;
+  label: string;
+  children: (index: number, tools: Tools) => ReactNode;
 }) {
-  const [ordered, setOrdered] = useState(items);
-  const [, startTransition] = useTransition();
-  const [error, setError] = useState<string | null>(null);
-  const contextId = useId();
-
-  /**
-   * Re-sync when the server sends a new list, after a save, create or delete.
-   *
-   * Adjusting state DURING render rather than in an effect. React handles this
-   * case specially: it discards the in-progress render and immediately retries
-   * with the new state, without a browser paint in between. Doing it in an
-   * effect would paint the stale order first and then correct it, which is the
-   * cascading re-render that react-hooks/set-state-in-effect exists to catch.
-   */
-  const [syncedFrom, setSyncedFrom] = useState(items);
-  if (syncedFrom !== items) {
-    setSyncedFrom(items);
-    setOrdered(items);
-  }
-
-  const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 6 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: sortableKeyboardCoordinates,
-    }),
-  );
-
-  const onDragEnd = (event: DragEndEvent) => {
-    const { active, over } = event;
-    if (!over || active.id === over.id) return;
-
-    const from = ordered.findIndex((i) => String(i.id) === String(active.id));
-    const to = ordered.findIndex((i) => String(i.id) === String(over.id));
-    if (from === -1 || to === -1) return;
-
-    const previous = ordered;
-    const next = arrayMove(ordered, from, to);
-    setOrdered(next);
-    setError(null);
-
-    startTransition(async () => {
-      const result = await reorderEntries(
-        collection,
-        next.map((i) => String(i.id)),
-      );
-      if (!result.ok) {
-        setOrdered(previous);
-        setError(result.error ?? "Could not save the new order.");
-      }
-    });
-  };
-
+  const id = useId();
+  const sensors = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 5 } }));
   return (
-    <>
-      {error && (
-        <p role="alert" className="mb-3 text-sm text-destructive">
-          {error}
-        </p>
-      )}
-      <DndContext
-        id={contextId}
-        sensors={sensors}
-        collisionDetection={closestCenter}
-        onDragEnd={onDragEnd}
-        modifiers={
-          layout === "list"
-            ? [restrictToVerticalAxis, restrictToParentElement]
-            : [restrictToParentElement]
-        }
-      >
-        <SortableContext
-          items={ordered.map((i) => String(i.id))}
-          strategy={
-            layout === "list"
-              ? verticalListSortingStrategy
-              : rectSortingStrategy
-          }
-        >
-          <div
-            className={cn(
-              layout === "list"
-                ? "space-y-3"
-                : "grid gap-4 sm:grid-cols-2 lg:grid-cols-3",
-              className,
-            )}
-          >
-            {ordered.map((item) => children(item))}
-          </div>
-        </SortableContext>
-      </DndContext>
-    </>
+    <DndContext
+      id={id}
+      sensors={sensors}
+      collisionDetection={closestCenter}
+      modifiers={[restrictToVerticalAxis, restrictToParentElement]}
+      onDragEnd={({ active, over }) => {
+        if (over && active.id !== over.id)
+          move(ids.indexOf(String(active.id)), ids.indexOf(String(over.id)));
+      }}
+    >
+      <SortableContext items={ids} strategy={verticalListSortingStrategy}>
+        <div className="o-sort">
+          {ids.map((id, i) => (
+            <Row
+              key={id}
+              id={id}
+              label={label + " " + (i + 1)}
+              index={i}
+              count={ids.length}
+              move={move}
+            >
+              {(tools) => children(i, tools)}
+            </Row>
+          ))}
+        </div>
+      </SortableContext>
+    </DndContext>
   );
 }
 
-/**
- * One draggable item.
- *
- * The handle is a dedicated grip rather than the whole card, so clicking the
- * card can still open its details. Dragging from anywhere would make the two
- * gestures compete and the card would feel unclickable.
- */
-export function SortableItem({
+function Row({
   id,
+  index,
+  count,
+  move,
+  label,
   children,
-  className,
 }: {
-  id: string | number;
-  children: (handle: React.ReactNode) => React.ReactNode;
-  className?: string;
+  id: string;
+  index: number;
+  count: number;
+  move: Move;
+  label: string;
+  children: (tools: Tools) => ReactNode;
 }) {
-  const {
-    attributes,
-    listeners,
-    setNodeRef,
-    setActivatorNodeRef,
-    transform,
-    transition,
-    isDragging,
-  } = useSortable({ id: String(id) });
-
-  const handle = (
-    <button
+  const { listeners, setNodeRef, setActivatorNodeRef, transform, transition, isDragging } =
+    useSortable({ id });
+  // The grip is for pointer gestures. Adjacent move buttons support keyboard and tap.
+  const grip = (
+    <span
       ref={setActivatorNodeRef}
-      type="button"
-      aria-label="Reorder"
-      className="grid size-7 cursor-grab touch-none place-items-center rounded-md text-ink-muted/60 transition-colors hover:bg-panel-strong hover:text-ink active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring/50"
-      {...attributes}
+      className="o-grip"
+      aria-hidden
+      title="Drag to reorder"
       {...listeners}
     >
-      <GripVertical className="size-4" strokeWidth={2} aria-hidden />
-    </button>
+      <GripVertical />
+    </span>
   );
-
+  const arrows = (
+    <>
+      <button
+        type="button"
+        className="o-icon"
+        disabled={!index}
+        aria-label={`Move ${label} up`}
+        title="Move up"
+        onClick={() => move(index, index - 1)}
+      >
+        <ArrowUp />
+      </button>
+      <button
+        type="button"
+        className="o-icon"
+        disabled={index === count - 1}
+        aria-label={`Move ${label} down`}
+        title="Move down"
+        onClick={() => move(index, index + 1)}
+      >
+        <ArrowDown />
+      </button>
+    </>
+  );
   return (
     <div
       ref={setNodeRef}
-      style={{ transform: CSS.Transform.toString(transform), transition }}
-      className={cn(
-        isDragging && "relative z-10 opacity-90 shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)]",
-        className,
-      )}
+      className={isDragging ? "o-moving" : ""}
+      inert={isDragging}
+      style={{ transform: CSS.Translate.toString(transform), transition }}
     >
-      {children(handle)}
+      {children({ grip, arrows })}
     </div>
   );
 }
