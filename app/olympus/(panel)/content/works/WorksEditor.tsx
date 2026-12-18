@@ -1,326 +1,297 @@
 "use client";
 
-import Link from "next/link";
-import { ExternalLink, EyeOff, Star } from "lucide-react";
-
-import { Switch } from "@/components/ui/switch";
+import type { Country } from "@/lib/countries";
+import { useWatch } from "react-hook-form";
+import { ArrowUpRight, Star } from "lucide-react";
 import { readStringList } from "@/collections/fields/stringList";
 import type { Project } from "@/payload-types";
-import { cn } from "@/lib/utils";
-
-import { saveProject } from "../actions";
-import {
-  AddButton,
-  DeleteButton,
-  DetailDrawer,
-  EditButton,
-  EditModal,
-  EditorShell,
-  OpenDetail,
-} from "../_components/EditorShell";
-import { Area, DetailRow, Field, SelectField } from "../_components/Fields";
+import { CollectionView } from "../_components/CollectionView";
+import { Choice, Field, Section, Toggle, Publication, Picture } from "../_components/Fields";
 import { CountrySelect } from "../_components/CountrySelect";
 import { ImageUpload } from "../_components/ImageUpload";
+import { ListInput } from "../_components/ListInput";
 import { PillInput } from "../_components/PillInput";
-import { SortableArea, SortableItem } from "../_components/Sortable";
+import { isSiteImage, slugify } from "../schema";
 
-/**
- * Projects as a sortable list.
- *
- * A list rather than cards: there are eleven of them and growing, each
- * identified by a client name, so a vertical list scans faster than a grid and
- * makes the running order obvious, which is the thing being dragged.
- */
-export function WorksEditor({ projects }: { projects: Project[] }) {
-  return (
-    <EditorShell<Project>>
-      <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-        <p className="text-xs text-ink-muted">
-          {projects.length} case studies, shown in this order. Drag to
-          rearrange.
-        </p>
-        <AddButton label="Add project" />
-      </div>
-
-      {projects.length === 0 ? (
-        <p className="rounded-[1.25rem] border border-dashed border-line px-4 py-10 text-center text-sm text-ink-muted">
-          No projects yet.
-        </p>
-      ) : (
-        <SortableArea items={projects} collection="projects" layout="list">
-          {(project) => (
-            <SortableItem key={project.id} id={project.id}>
-              {(handle) => (
-                <article className="flex items-center gap-2 rounded-[1.25rem] border border-line bg-panel p-3 transition-colors hover:border-line-strong">
-                  {handle}
-
-                  <img
-                    src={project.coverImage}
-                    alt=""
-                    className="hidden size-12 shrink-0 rounded-lg border border-line object-cover sm:block"
-                  />
-
-                  <OpenDetail record={project} className="min-w-0 flex-1">
-                    <p className="truncate font-display text-sm font-semibold text-ink">
-                      {project.client}
-                    </p>
-                    <p className="truncate text-xs text-ink-muted">
-                      {project.title}
-                    </p>
-                    <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
-                      <Chip>{project.country}</Chip>
-                      {project.featured && (
-                        <Chip icon={<Star className="size-3" />}>Featured</Chip>
-                      )}
-                      {project.ownProduct && <Chip>Doxa product</Chip>}
-                      {project.status === "in-development" && (
-                        <Chip>In development</Chip>
-                      )}
-                      {!project.published && (
-                        <Chip icon={<EyeOff className="size-3" />} muted>
-                          Hidden
-                        </Chip>
-                      )}
-                    </div>
-                  </OpenDetail>
-
-                  <div className="flex shrink-0 items-center gap-1">
-                    <EditButton record={project} />
-                    <DeleteButton
-                      collection="projects"
-                      id={project.id}
-                      name={project.client}
-                    />
-                  </div>
-                </article>
-              )}
-            </SortableItem>
-          )}
-        </SortableArea>
-      )}
-
-      <DetailDrawer<Project>
-        title={(p) => `${p.client}, ${p.title}`}
-        render={(p) => (
-          <>
-            <img
-              src={p.coverImage}
-              alt=""
-              className="mb-4 aspect-video w-full rounded-lg border border-line object-cover"
-            />
-            <dl>
-              <DetailRow label="Client" value={p.client} />
-              <DetailRow label="Title" value={p.title} />
-              <DetailRow
-                label="Country"
-                value={`${p.country} (${p.countryCode})`}
-              />
-              <DetailRow label="Industry" value={p.industry} />
-              <DetailRow label="Summary" value={p.summary} />
-              <DetailRow label="The need" value={p.problem} />
-              <DetailRow label="The solution" value={p.whatWeBuilt} />
-              <DetailRow
-                label="Tech stack"
-                value={
-                  <div className="flex flex-wrap gap-1.5">
-                    {readStringList(p.techStack).map((t) => (
-                      <span
-                        key={t}
-                        className="rounded-full border border-line bg-panel-strong px-2 py-0.5 text-xs"
-                      >
-                        {t}
-                      </span>
-                    ))}
-                  </div>
-                }
-              />
-              <DetailRow label="Testimonial" value={p.testimonial?.quote} />
-              <DetailRow
-                label="Live site"
-                value={
-                  p.liveUrl ? (
-                    <a
-                      href={p.liveUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-brand hover:underline"
-                    >
-                      {p.liveUrl.replace(/^https?:\/\//, "")}
-                      <ExternalLink className="size-3" aria-hidden />
-                    </a>
-                  ) : null
-                }
-              />
-              <DetailRow
-                label="Status"
-                value={p.status === "live" ? "Live" : "In development"}
-              />
-              <DetailRow label="Featured" value={p.featured ? "Yes" : "No"} />
-              <DetailRow
-                label="Doxa product"
-                value={p.ownProduct ? "Yes" : "No"}
-              />
-              <DetailRow
-                label="Published"
-                value={p.published ? "Live" : "Hidden"}
-              />
-              <DetailRow
-                label="On the site"
-                value={
-                  <Link
-                    href={`/works/${p.slug}`}
-                    target="_blank"
-                    className="text-brand hover:underline"
-                  >
-                    /works/{p.slug}
-                  </Link>
-                }
-              />
-            </dl>
-          </>
-        )}
-      />
-
-      <EditModal<Project>
-        action={saveProject}
-        title={(p) => (p ? `Edit ${p.client}` : "New project")}
-        description="The URL slug is generated from the client and title when a project is created, and is not editable afterwards because changing it breaks every existing link."
-        render={(p) => (
-          <>
-            <Field label="Client" name="client" defaultValue={p?.client} required />
-            <Field label="Title" name="title" defaultValue={p?.title} required />
-
-            <CountrySelect
-              label="Country"
-              nameField="country"
-              codeField="countryCode"
-              defaultName={p?.country}
-              defaultCode={p?.countryCode}
-            />
-            <Field label="Industry" name="industry" defaultValue={p?.industry} />
-
-            <Area
-              label="Summary"
-              name="summary"
-              defaultValue={p?.summary}
-              rows={2}
-              hint="The card blurb and the page description."
-            />
-            <Area
-              label="The need"
-              name="problem"
-              defaultValue={p?.problem}
-              rows={3}
-            />
-            <Area
-              label="The solution"
-              name="whatWeBuilt"
-              defaultValue={p?.whatWeBuilt}
-              rows={4}
-            />
-
-            <PillInput
-              label="Tech stack"
-              name="techStack"
-              defaultValues={readStringList(p?.techStack)}
-              placeholder="React, then Enter"
-            />
-
-            <ImageUpload
-              label="Cover image"
-              name="coverImage"
-              defaultValue={p?.coverImage}
-              hint="Shown on the works grid and at the top of the case study."
-            />
-            <ImageUpload
-              label="Client logo"
-              name="logo"
-              defaultValue={p?.logo}
-              aspect="aspect-square"
-            />
-
-            <Field
-              label="Live URL"
-              name="liveUrl"
-              type="url"
-              defaultValue={p?.liveUrl}
-              wide
-              hint="Leave empty for in-house or unreleased work."
-            />
-
-            <Area
-              label="Testimonial quote"
-              name="testimonialQuote"
-              defaultValue={p?.testimonial?.quote}
-              rows={2}
-              hint="Optional. Adding one also publishes a Review in the page's structured data."
-            />
-            <Field
-              label="Testimonial name"
-              name="testimonialName"
-              defaultValue={p?.testimonial?.name}
-            />
-            <Field
-              label="Testimonial role"
-              name="testimonialRole"
-              defaultValue={p?.testimonial?.role}
-            />
-
-            <SelectField
-              label="Status"
-              name="status"
-              defaultValue={p?.status ?? "live"}
-              options={[
-                { label: "Live", value: "live" },
-                { label: "In development", value: "in-development" },
-              ]}
-            />
-
-            <div className="space-y-3 sm:col-span-2">
-              <Switch
-                name="featured"
-                label="Featured"
-                defaultChecked={Boolean(p?.featured)}
-                hint="Shows in the Featured Work block on the homepage."
-              />
-              <Switch
-                name="ownProduct"
-                label="Doxa product"
-                defaultChecked={Boolean(p?.ownProduct)}
-                hint="Our own software, not a client's. Listed under Our own products on the Works page."
-              />
-              <Switch
-                name="published"
-                label="Published"
-                defaultChecked={p ? Boolean(p.published) : true}
-                hint="Turn off to hide from the site without deleting."
-              />
-            </div>
-          </>
-        )}
-      />
-    </EditorShell>
+function Permalink({ existing }: { existing?: string }) {
+  const [client, title] = useWatch({ name: ["client", "title"] });
+  const suggested = slugify([client, title].filter(Boolean).join(" ")) || "project-name";
+  return existing ? (
+    <div className="o-wide o-permalink">
+      <span>Permanent address</span>
+      <code>/works/{existing}</code>
+    </div>
+  ) : (
+    <Field
+      wide
+      name="slug"
+      label="URL slug"
+      placeholder={suggested + "…"}
+      optional
+      hint={`Leave blank to generate /works/${suggested}. This address is fixed after creation.`}
+    />
   );
 }
 
-function Chip({
-  children,
-  icon,
-  muted,
+function ProjectPreview({ mini = false }: { mini?: boolean }) {
+  const p = useWatch() as Project;
+  return (
+    <div className={mini ? "o-mini" : ""}>
+      <Picture
+        src={isSiteImage(p.coverImage ?? "") ? p.coverImage : ""}
+        className="o-cover"
+        priority
+      />
+      <div className="o-byline">
+        {isSiteImage(p.logo ?? "") && <Picture src={p.logo} className="o-mark" priority />}
+        <div className="min-w-0">
+          <h3>{p.client || "Project name"}</h3>
+          <p className="o-muted">{p.title || "Project title"}</p>
+        </div>
+      </div>
+      <p>{p.summary}</p>
+      {mini ? (
+        <div className="o-preview-note">
+          {p.ownProduct ? "Our own products" : "Client work"} ·{" "}
+          {p.status === "live" ? "Live" : "In development"}
+        </div>
+      ) : (
+        <>
+          <p className="o-preview-note">
+            {[
+              p.industry,
+              p.country,
+              p.status === "live" ? "Live" : "In development",
+              p.ownProduct ? "Doxa product" : "Client work",
+              p.featured ? "Featured" : "",
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          </p>
+          <h3>The need</h3>
+          <p>{p.problem}</p>
+          {!!p.approach?.length && (
+            <>
+              <h3>How we approached it</h3>
+              <ol className="o-steps-read">
+                {p.approach.map((s, i) => (
+                  <li key={i}>
+                    <span className="o-node">{i + 1}</span>
+                    <div>
+                      <strong>{s.title}</strong>
+                      <p>{s.description}</p>
+                    </div>
+                  </li>
+                ))}
+              </ol>
+            </>
+          )}
+          <h3>The solution</h3>
+          <p>{p.whatWeBuilt}</p>
+          {!!p.techStack?.length && (
+            <>
+              <h3>Tech stack</h3>
+              <p>{readStringList(p.techStack).join(" · ")}</p>
+            </>
+          )}
+          {p.testimonial?.quote && (
+            <blockquote>
+              “{p.testimonial.quote}”
+              <footer>{[p.testimonial.name, p.testimonial.role].filter(Boolean).join(", ")}</footer>
+            </blockquote>
+          )}
+          <div className="o-actions mt-6">
+            {p.published && p.id && (
+              <a className="o-btn" href={`/works/${p.slug}`} target="_blank" rel="noopener">
+                Saved page <ArrowUpRight />
+              </a>
+            )}
+            {p.liveUrl && /^https?:\/\//i.test(p.liveUrl) && (
+              <a className="o-btn" target="_blank" rel="noopener" href={p.liveUrl}>
+                Live site <ArrowUpRight />
+              </a>
+            )}
+            {p.recommendationUrl && /^https?:\/\//i.test(p.recommendationUrl) && (
+              <a className="o-btn" target="_blank" rel="noopener" href={p.recommendationUrl}>
+                Recommendation <ArrowUpRight />
+              </a>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+export function WorksEditor({
+  projects,
+  countries,
 }: {
-  children: React.ReactNode;
-  icon?: React.ReactNode;
-  muted?: boolean;
+  countries: Country[];
+  projects: Project[];
 }) {
   return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border border-line px-2 py-0.5 text-[0.65rem] text-ink-muted",
-        muted ? "bg-panel-strong" : "bg-panel",
-      )}
-    >
-      {icon}
-      {children}
-    </span>
+    <CollectionView
+      rows={projects}
+      collection="projects"
+      title="Works"
+      itemName="project"
+      description="Client projects and Doxa’s own products."
+      filters={[
+        ["clients", "Client work", (p) => !p.ownProduct],
+        ["products", "Doxa products", (p) => !!p.ownProduct],
+        ["featured", "Featured", (p) => !!p.featured],
+      ]}
+      describe={(p) => ({
+        name: p.client,
+        summary: p.title,
+        search: [p.slug, p.industry, p.country, p.summary, ...readStringList(p.techStack)].join(
+          " ",
+        ),
+        visual: <Picture src={p.coverImage} alt={p.client} className="o-cover" />,
+        detail: (
+          <>
+            {p.ownProduct ? "Doxa product" : p.country}
+            {p.status !== "live" && " · In development"}
+            {p.featured && (
+              <span className="o-feature">
+                <Star size={14} fill="currentColor" />
+                Featured
+              </span>
+            )}
+          </>
+        ),
+        meta: (
+          <span className="o-count">
+            {p.approach?.length ?? 0} {p.approach?.length === 1 ? "step" : "steps"}
+          </span>
+        ),
+      })}
+      editor={(p) => ({
+        defaults: {
+          ...p,
+          published: p ? p.published === true : true,
+          featured: !!p?.featured,
+          ownProduct: !!p?.ownProduct,
+          status: p?.status ?? "live",
+          approach: p?.approach ?? [],
+          techStack: p?.techStack ?? [],
+          country: p?.country ?? "",
+          countryCode: p?.countryCode ?? "",
+          testimonial: p?.testimonial ?? {},
+        },
+        tabs: [
+          {
+            key: "details",
+            label: "Details",
+            content: (
+              <>
+                <Section title="Project details">
+                  <Field label="Client or product" name="client" placeholder="Waga Wallet…" />
+                  <Field label="Title" name="title" placeholder="Personal money tracker…" />
+                  <CountrySelect countries={countries} />
+                  <Field label="Industry" name="industry" placeholder="Personal finance…" />
+                  <Field
+                    label="Summary"
+                    name="summary"
+                    rows={3}
+                    hint="Shown on the project card and in search results."
+                  />
+                  <Permalink existing={p?.slug} />
+                </Section>
+                <Section title="Launch">
+                  <Choice
+                    name="status"
+                    label="Product status"
+                    options={[
+                      ["live", "Live"],
+                      ["in-development", "In development"],
+                    ]}
+                  />
+                  <Field
+                    name="liveUrl"
+                    type="url"
+                    label="Live URL"
+                    placeholder="https://…"
+                    wide
+                    optional
+                  />
+                </Section>
+              </>
+            ),
+          },
+          {
+            key: "approach",
+            label: "Approach",
+            content: (
+              <>
+                <Section title="The need">
+                  <Field name="problem" label="What problem did you set out to solve?" rows={3} />
+                </Section>
+                <Section
+                  title="How we approached it"
+                  hint="Drag steps to reorder them, or use the arrows."
+                >
+                  <ListInput name="approach" />
+                </Section>
+                <Section title="The solution">
+                  <Field name="whatWeBuilt" label="What did you build?" rows={4} />
+                  <PillInput label="Tech stack" name="techStack" />
+                </Section>
+              </>
+            ),
+          },
+          {
+            key: "media",
+            label: "Images",
+            content: (
+              <Section
+                title="Project images"
+                hint="Upload a file, reuse an image or paste its CDN address."
+              >
+                <ImageUpload label="Cover image" name="coverImage" />
+                <ImageUpload label="Client or product logo" name="logo" />
+              </Section>
+            ),
+          },
+          {
+            key: "proof",
+            label: "Proof",
+            content: (
+              <Section title="Client feedback">
+                <Field
+                  name="recommendationUrl"
+                  label="Recommendation letter URL"
+                  type="url"
+                  wide
+                  optional
+                  placeholder="https://…"
+                  hint="Leave empty to use the shared recommendations folder."
+                />
+                <Field
+                  name="testimonial.quote"
+                  label="Testimonial quote"
+                  rows={4}
+                  optional
+                  hint="A quote also adds a review to the page’s search data."
+                />
+                <Field name="testimonial.name" label="Author" optional />
+                <Field name="testimonial.role" label="Role and company" optional />
+              </Section>
+            ),
+          },
+        ],
+        aside: (
+          <>
+            <h3>Card preview</h3>
+            <ProjectPreview mini />
+            <Publication />
+            <Toggle name="ownProduct" label="Doxa product" hint="List under Our own products." />
+            <Toggle name="featured" label="Featured" hint="Include on the home page." />
+          </>
+        ),
+        preview: <ProjectPreview />,
+      })}
+    />
   );
 }

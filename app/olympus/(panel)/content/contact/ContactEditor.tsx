@@ -1,148 +1,89 @@
 "use client";
-
-import { useActionState } from "react";
-import { useFormStatus } from "react-dom";
-
-import { Button } from "@/components/ui/button";
+import type { Country } from "@/lib/countries";
+import { useWatch } from "react-hook-form";
+import { Mail, MapPin, Phone } from "lucide-react";
 import type { SiteSetting } from "@/payload-types";
+import { InlineEditor } from "../_components/EditorShell";
+import { Field, Section } from "../_components/Fields";
+import { CountrySelect } from "../_components/CountrySelect";
 
-import { saveSiteSettings, type ActionResult } from "../actions";
-import { Field } from "../_components/Fields";
-
-/**
- * Contact details, as one form.
- *
- * Left as a single always-visible form rather than the card-and-modal pattern
- * used for tiers, projects and people. There is exactly one of these records,
- * it is never created, deleted or reordered, and hiding a handful of fields
- * behind a modal would add a click without adding clarity.
- */
-
-function SaveButton() {
-  const { pending } = useFormStatus();
+function Address() {
+  const v = useWatch() as SiteSetting;
   return (
-    <Button type="submit" size="sm" disabled={pending}>
-      {pending ? "Saving…" : "Save changes"}
-    </Button>
+    <aside className="o-box o-address">
+      <h2>Contact preview</h2>
+      <p>
+        <Mail />
+        {v.email}
+      </p>
+      <p>
+        <Phone />
+        {[v.phone, v.phone2].filter(Boolean).join(" · ")}
+      </p>
+      <p>
+        <MapPin />
+        {[v.street, v.city, v.region, v.country].filter(Boolean).join(", ")}
+      </p>
+      {v.mapUrl && /^https?:\/\//i.test(v.mapUrl) && (
+        <a href={v.mapUrl} className="o-text" target="_blank" rel="noopener">
+          Check map link
+        </a>
+      )}
+    </aside>
   );
 }
 
-export function ContactEditor({ settings }: { settings: SiteSetting }) {
-  const [state, formAction] = useActionState<ActionResult, FormData>(
-    saveSiteSettings,
-    { ok: false },
-  );
-
+export function ContactEditor({
+  settings,
+  countries,
+}: {
+  countries: Country[];
+  settings: SiteSetting;
+}) {
   return (
-    <form action={formAction} className="space-y-4">
-      <section className="rounded-[1.25rem] border border-line bg-panel p-5">
-        <h2 className="mb-4 font-display text-sm font-semibold text-ink">
-          Contact
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Email"
-            name="email"
-            type="email"
-            defaultValue={settings.email}
-            required
-          />
-          <Field
-            label="Telegram"
-            name="telegram"
-            defaultValue={settings.telegram}
-            hint="Username without the @."
-          />
-          <Field
-            label="Phone"
-            name="phone"
-            defaultValue={settings.phone}
-            hint="Displayed as written, e.g. +251 961 412 909"
-            required
-          />
-          <Field
-            label="Second phone"
-            name="phone2"
-            defaultValue={settings.phone2}
-            hint="Footer only. Leave empty to omit."
-          />
-          <Field
-            label="WhatsApp"
-            name="whatsapp"
-            defaultValue={settings.whatsapp}
-            wide
-            hint="Digits only, international format. Anything else is stripped on save."
-          />
+    <>
+      <header className="o-heading">
+        <div>
+          <h1>Contact details</h1>
+          <p>Shared across the website and confirmation emails.</p>
         </div>
-      </section>
-
-      <section className="rounded-[1.25rem] border border-line bg-panel p-5">
-        <h2 className="mb-4 font-display text-sm font-semibold text-ink">
-          Office
-        </h2>
-        <div className="grid gap-4 sm:grid-cols-2">
-          <Field
-            label="Street"
-            name="street"
-            defaultValue={settings.street}
-            wide
-            hint="The contact and About pages show street, city, region, country. The footer drops the street."
-          />
-          <Field label="City" name="city" defaultValue={settings.city} required />
-          <Field
-            label="Region"
-            name="region"
-            defaultValue={settings.region}
-            required
-          />
-          <Field
-            label="Country"
-            name="country"
-            defaultValue={settings.country}
-            required
-          />
-          <Field
-            label="Country code"
-            name="countryCode"
-            defaultValue={settings.countryCode}
-            hint="Two letters, e.g. ET"
-          />
-          <Field
-            label="Google Maps link"
-            name="mapUrl"
-            defaultValue={settings.mapUrl}
-            wide
-            hint="Every address on the site links here. The embedded map on the About page is separate and stays in code."
-          />
-          <Field
-            label="Latitude"
-            name="latitude"
-            type="number"
-            defaultValue={settings.latitude}
-            hint="Structured data only."
-          />
-          <Field
-            label="Longitude"
-            name="longitude"
-            type="number"
-            defaultValue={settings.longitude}
-          />
+      </header>
+      <InlineEditor
+        collection="site-settings"
+        id={null}
+        defaults={{ ...settings, phone2: settings.phone2 ?? "" }}
+      >
+        <div className="o-contact">
+          <div className="o-box p-6">
+            <Section title="Get in touch">
+              <Field label="Email" name="email" type="email" />
+              <Field label="Telegram" name="telegram" hint="Username without @." />
+              <Field label="Primary phone" name="phone" type="tel" />
+              <Field label="Second phone" name="phone2" type="tel" optional hint="Footer only." />
+              <Field
+                label="WhatsApp"
+                name="whatsapp"
+                type="tel"
+                hint="Include your country calling code."
+                wide
+              />
+            </Section>
+            <Section title="Office">
+              <Field label="Street" name="street" wide />
+              <Field label="City" name="city" />
+              <Field label="Region" name="region" />
+              <CountrySelect countries={countries} />
+              <Field label="Google Maps link" name="mapUrl" type="url" />
+              <Field label="Latitude" name="latitude" type="number" />
+              <Field label="Longitude" name="longitude" type="number" />
+              <p className="o-hint o-wide">
+                Coordinates update search data. The embedded map and legal registration stay fixed.
+              </p>
+            </Section>
+          </div>
+          <Address />
         </div>
-      </section>
-
-      <div className="flex items-center justify-end gap-3">
-        {state.error && (
-          <span role="alert" className="text-xs text-destructive">
-            {state.error}
-          </span>
-        )}
-        {state.ok && !state.error && (
-          <span role="status" className="text-xs text-brand">
-            Saved. Live now.
-          </span>
-        )}
-        <SaveButton />
-      </div>
-    </form>
+      </InlineEditor>
+    </>
   );
 }

@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { Container } from "@/components/layout/Container";
-import { Button } from "@/components/ui/button";
-import { FrameMarks, GridField } from "@/components/visual/Decor";
+import Link from "next/link";
 import { getCurrentUser } from "@/lib/auth";
 import { getGoogleConfig, GOOGLE_START_URL } from "@/lib/google-auth";
 
@@ -16,8 +14,7 @@ import { LoginForm } from "./LoginForm";
  */
 const GOOGLE_ERRORS: Record<string, string> = {
   google: "Google sign-in didn't work. Try again.",
-  "google-account":
-    "That Google account can't sign in here. Choose the Doxa account.",
+  "google-account": "That Google account can't sign in here. Choose the Doxa account.",
 };
 
 /**
@@ -53,69 +50,53 @@ export default async function LoginPage({
   const googleEnabled = getGoogleConfig() !== null;
 
   return (
-    <div className="relative isolate flex min-h-[100dvh] items-center overflow-hidden bg-surface pb-20 pt-32 sm:pt-36">
-      <GridField />
-      <FrameMarks variant="plus" />
-      <div
-        aria-hidden
-        className="pointer-events-none absolute -top-32 left-1/2 size-[44rem] -translate-x-1/2 rounded-full bg-pj-primary/15 blur-[120px]"
-      />
-
-      <Container className="relative">
-        <div className="mx-auto w-full max-w-md">
-          <div className="mb-8 text-center">
-            <img
-              src="/logo.svg"
-              alt=""
-              aria-hidden
-              className="mx-auto size-10 drop-shadow-[0_0_10px_rgba(178,119,211,0.5)]"
-            />
-            <h1 className="mt-5 font-display text-3xl font-semibold tracking-[-0.03em] text-ink">
-              Olympus
-            </h1>
-            <p className="mt-2 text-sm text-ink-muted">
-              Sign in to manage the site.
-            </p>
-          </div>
-
-          {/* Same panel treatment as the contact form: a white card on the
-              violet field. The `light` class flips the semantic tokens. */}
-          <div className="light rounded-[1.6rem] border border-line bg-surface p-6 shadow-[0_40px_90px_-50px_rgba(124,60,180,0.6)] sm:p-8">
-            {googleError && (
-              <p role="alert" className="mb-5 text-sm text-destructive">
-                {googleError}
-              </p>
-            )}
-
-            {googleEnabled && (
-              <>
-                {/* A plain <a>, not next/link: this must be a full navigation
-                    to a route handler that redirects off-site, and it must
-                    never be prefetched. Absolute, so the flow always starts
-                    on the host Google will call back to. */}
-                <Button asChild variant="outline" size="lg" className="w-full">
-                  <a href={GOOGLE_START_URL}>
-                    <GoogleMark />
-                    Continue with Google
-                  </a>
-                </Button>
-
-                <div
-                  className="my-6 flex items-center gap-3 text-xs text-ink-muted"
-                  aria-hidden
-                >
-                  <span className="h-px flex-1 bg-line" />
-                  or
-                  <span className="h-px flex-1 bg-line" />
-                </div>
-              </>
-            )}
-
-            <LoginForm />
-          </div>
+    <main className="o-login">
+      <section>
+        <div className="o-brand" translate="no">
+          <img src="/logo.svg" alt="" width="36" height="36" />
+          Olympus
         </div>
-      </Container>
-    </div>
+        <h1>Sign in</h1>
+        <p className="o-muted mt-2 mb-7">Manage the Doxa Innovations website.</p>
+        {googleError && (
+          <p role="alert" className="o-error mb-4">
+            {googleError}
+          </p>
+        )}
+        {googleEnabled && (
+          <>
+            <a href={GOOGLE_START_URL} className="o-btn w-full">
+              <GoogleMark />
+              Continue with Google
+            </a>
+            <div className="flex items-center gap-3 my-5 text-xs o-muted" aria-hidden>
+              <span className="border-t border-line flex-1" />
+              or
+              <span className="border-t border-line flex-1" />
+            </div>
+          </>
+        )}
+        <LoginForm />
+        <Link href="/" className="o-text mt-5">
+          Back to the website
+        </Link>
+      </section>
+      <aside aria-hidden>
+        <div className="o-print">
+          {["classic", "ledger", "kla", "socials", "lce", "ecommerce"].map((name) => (
+            <img
+              key={name}
+              src={`/work/${name}.png`}
+              width={560}
+              height={294}
+              loading="lazy"
+              decoding="async"
+              alt=""
+            />
+          ))}
+        </div>
+      </aside>
+    </main>
   );
 }
 

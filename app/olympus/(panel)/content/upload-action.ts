@@ -36,15 +36,14 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
     return { ok: false, error: "Images must be under 8 MB." };
   }
 
+  const alt = formData.get("alt");
+  if (typeof alt !== "string" || !alt.trim())
+    return { ok: false, error: "Describe the image before uploading it." };
   try {
     const payload = await getPayloadClient();
     const doc = await payload.create({
       collection: "media",
-      data: {
-        // Required by the schema. The caller sets a real one on the record it
-        // belongs to; this is a sane placeholder, not a shrug.
-        alt: (formData.get("alt") as string) || file.name.replace(/\.[^.]+$/, ""),
-      },
+      data: { alt: alt.trim() },
       file: {
         data: Buffer.from(await file.arrayBuffer()),
         mimetype: file.type,
@@ -75,7 +74,50 @@ export async function uploadImage(formData: FormData): Promise<UploadResult> {
 
     return { ok: true, url };
   } catch (err) {
-    console.error("olympus: image upload failed", err);
+    console.error("olympus: image upload failed", err instanceof Error ? err.name : "unknown");
     return { ok: false, error: "Upload failed. Please try again." };
   }
+}
+
+export type Asset = { url: string; label: string; kind: string; id?: number };
+
+export async function getLibrary(): Promise<Asset[]> {
+  await requireUser();
+  const payload = await getPayloadClient();
+  // Direct CDN links predate the media collection. Include those assets too.
+  const options = { depth: 0, pagination: false, overrideAccess: true };
+  const [uploads, projects, people, quotes] = await Promise.all([
+    payload.find({
+      ...options,
+      collection: "media",
+      sort: "-createdAt",
+      select: { filename: true, url: true, alt: true },
+    }),
+    payload.find({
+      ...options,
+      collection: "projects",
+      sort: "order",
+      select: { client: true, coverImage: true, logo: true },
+    }),
+    payload.find({ ...options, collection: "team-members", select: { name: true, photo: true } }),
+    payload.find({ ...options, collection: "testimonials", select: { name: true, photo: true } }),
+  ]);
+  const assets = new Map<string, Asset>();
+  function add(url: string | null | undefined, label: string, kind: string, id?: number) {
+    if (url && !assets.has(url)) assets.set(url, { url, label, kind, id });
+  }
+  for (const media of uploads.docs) {
+    add(
+      process.env.R2_BUCKET ? media.url : media.filename ? `/uploads/${media.filename}` : null,
+      media.alt,
+      "Upload",
+      media.id,
+    );
+  }
+  for (const p of projects.docs) {
+    add(p.coverImage, p.client, "Cover");
+    add(p.logo, p.client, "Logo");
+  }
+  for (const p of [...people.docs, ...quotes.docs]) add(p.photo, p.name, "Photo");
+  return [...assets.values()];
 }

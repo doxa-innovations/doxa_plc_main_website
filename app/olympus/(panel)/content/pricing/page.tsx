@@ -33,18 +33,5 @@ export default async function PricingEditorPage() {
     }),
   ]);
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-          Pricing
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Click a card to read it, the pencil to change it, the grip to move it.
-        </p>
-      </header>
-
-      <PricingEditor tiers={tiers.docs} addOns={addOns.docs} />
-    </div>
-  );
+  return <PricingEditor tiers={tiers.docs} addOns={addOns.docs} />;
 }

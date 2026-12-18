@@ -1,399 +1,214 @@
 "use client";
 
-import { Check, EyeOff, Star } from "lucide-react";
-
-import { Switch } from "@/components/ui/switch";
-import type { AddOn, PricingTier } from "@/payload-types";
+import { useSearchParams } from "next/navigation";
+import { useWatch } from "react-hook-form";
+import { Check, Star } from "lucide-react";
+import type { PricingTier, AddOn } from "@/payload-types";
 import { readStringList } from "@/collections/fields/stringList";
-import { cn } from "@/lib/utils";
-
-import { saveAddOn, savePricingTier } from "../actions";
-import {
-  AddButton,
-  DeleteButton,
-  DetailDrawer,
-  EditButton,
-  EditModal,
-  EditorShell,
-  OpenDetail,
-} from "../_components/EditorShell";
-import { Area, DetailRow, Field, SelectField } from "../_components/Fields";
+import { Choice, Field, Publication, Section, Toggle } from "../_components/Fields";
 import { ListInput } from "../_components/ListInput";
-import { SortableArea, SortableItem } from "../_components/Sortable";
+import { CollectionView } from "../_components/CollectionView";
+import { updateQuery } from "../../_components/controls";
 
-/**
- * Tiers and add-ons as draggable cards.
- *
- * Both sections use the same shell: click a card to read it, the pencil to
- * change it, the grip to move it. One modal serves every record rather than
- * one form per record.
- */
-
-const money = (n?: number | null) =>
-  typeof n === "number" ? n.toLocaleString() : "—";
-
-function tierPriceLabel(tier: PricingTier): string {
-  if (tier.mode === "quote") return "On request";
-  return `$${money(tier.amountUsd)} · ETB ${money(tier.amountEtb)}`;
+const amount = (n?: number | null) =>
+  n == null || String(n) === "" ? "…" : Number(n).toLocaleString("en-US");
+function tierPrice(t: PricingTier) {
+  return t.mode === "quote" ? "On request" : `$${amount(t.amountUsd)} · ETB ${amount(t.amountEtb)}`;
+}
+function addOnPrice(a: AddOn) {
+  return `$${amount(a.amountUsd)}${a.interval === "month" ? "/mo" : " one time"}`;
 }
 
-export function PricingEditor({
-  tiers,
-  addOns,
-}: {
-  tiers: PricingTier[];
-  addOns: AddOn[];
-}) {
+function Costs() {
+  const t = useWatch() as PricingTier;
   return (
-    <div className="space-y-10">
-      {/* ---------------------------------------------------------------- */}
-      <EditorShell<PricingTier>>
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-sm font-semibold text-ink">
-                Tiers
-              </h2>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                {tiers.length} cards, shown left to right in this order. Drag to
-                rearrange.
-              </p>
-            </div>
-            <AddButton label="Add tier" />
-          </div>
-
-          {tiers.length === 0 ? (
-            <EmptyState message="No tiers yet. Add one to show pricing on the site." />
-          ) : (
-            <SortableArea items={tiers} collection="pricing-tiers" layout="grid">
-              {(tier) => (
-                <SortableItem key={tier.id} id={tier.id}>
-                  {(handle) => (
-                    <article
-                      className={cn(
-                        "flex h-full flex-col rounded-[1.25rem] border bg-panel p-4 transition-colors",
-                        tier.highlighted
-                          ? "border-pj-secondary/50 ring-1 ring-pj-secondary/30"
-                          : "border-line hover:border-line-strong",
-                      )}
-                    >
-                      <div className="mb-2 flex items-center gap-1">
-                        {handle}
-                        <span className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-ink">
-                          {tier.name}
-                        </span>
-                        <EditButton record={tier} />
-                        <DeleteButton
-                          collection="pricing-tiers"
-                          id={tier.id}
-                          name={tier.name}
-                        />
-                      </div>
-
-                      <OpenDetail record={tier} className="flex-1">
-                        <p className="text-lg font-semibold text-ink">
-                          {tierPriceLabel(tier)}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-xs text-ink-muted">
-                          {tier.bestFor}
-                        </p>
-                        <div className="mt-3 flex flex-wrap gap-1.5">
-                          {tier.highlighted && (
-                            <Chip icon={<Star className="size-3" />}>
-                              Most popular
-                            </Chip>
-                          )}
-                          {!tier.published && (
-                            <Chip icon={<EyeOff className="size-3" />} muted>
-                              Hidden
-                            </Chip>
-                          )}
-                          <Chip>
-                            {readStringList(tier.includes).length} inclusions
-                          </Chip>
-                        </div>
-                      </OpenDetail>
-                    </article>
-                  )}
-                </SortableItem>
-              )}
-            </SortableArea>
-          )}
-        </section>
-
-        <DetailDrawer<PricingTier>
-          title={(t) => t.name}
-          render={(t) => (
-            <dl>
-              <DetailRow label="Price" value={tierPriceLabel(t)} />
-              <DetailRow
-                label="Mode"
-                value={t.mode === "quote" ? "Quote only" : "Starting price"}
-              />
-              <DetailRow label="Best for" value={t.bestFor} />
-              <DetailRow label="Timeline" value={t.timeline} />
-              <DetailRow label="Payment" value={t.payment} />
-              <DetailRow
-                label="Includes"
-                value={
-                  <ul className="space-y-1">
-                    {readStringList(t.includes).map((item) => (
-                      <li key={item} className="flex items-start gap-2">
-                        <Check
-                          className="mt-0.5 size-3.5 shrink-0 text-brand"
-                          strokeWidth={2.5}
-                          aria-hidden
-                        />
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                }
-              />
-              <DetailRow
-                label="Highlighted"
-                value={t.highlighted ? "Yes" : "No"}
-              />
-              <DetailRow
-                label="Published"
-                value={t.published ? "Live" : "Hidden"}
-              />
-            </dl>
-          )}
-        />
-
-        <EditModalTier />
-      </EditorShell>
-
-      {/* ---------------------------------------------------------------- */}
-      <EditorShell<AddOn>>
-        <section className="space-y-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 className="font-display text-sm font-semibold text-ink">
-                Add-ons
-              </h2>
-              <p className="mt-0.5 text-xs text-ink-muted">
-                USD only. Prices are hidden from visitors in Ethiopia.
-              </p>
-            </div>
-            <AddButton label="Add add-on" />
-          </div>
-
-          {addOns.length === 0 ? (
-            <EmptyState message="No add-ons yet." />
-          ) : (
-            <SortableArea items={addOns} collection="add-ons" layout="grid">
-              {(addOn) => (
-                <SortableItem key={addOn.id} id={addOn.id}>
-                  {(handle) => (
-                    <article className="flex h-full flex-col rounded-[1.25rem] border border-line bg-panel p-4 transition-colors hover:border-line-strong">
-                      <div className="mb-2 flex items-center gap-1">
-                        {handle}
-                        <span className="min-w-0 flex-1 truncate font-display text-sm font-semibold text-ink">
-                          {addOn.name}
-                        </span>
-                        <EditButton record={addOn} />
-                        <DeleteButton
-                          collection="add-ons"
-                          id={addOn.id}
-                          name={addOn.name}
-                        />
-                      </div>
-
-                      <OpenDetail record={addOn} className="flex-1">
-                        <p className="text-lg font-semibold text-ink">
-                          ${money(addOn.amountUsd)}
-                          {addOn.interval === "month" && (
-                            <span className="text-sm font-normal text-ink-muted">
-                              /month
-                            </span>
-                          )}
-                        </p>
-                        <p className="mt-1 line-clamp-2 text-xs text-ink-muted">
-                          {addOn.detail}
-                        </p>
-                        {!addOn.published && (
-                          <div className="mt-3">
-                            <Chip icon={<EyeOff className="size-3" />} muted>
-                              Hidden
-                            </Chip>
-                          </div>
-                        )}
-                      </OpenDetail>
-                    </article>
-                  )}
-                </SortableItem>
-              )}
-            </SortableArea>
-          )}
-        </section>
-
-        <DetailDrawer<AddOn>
-          title={(a) => a.name}
-          render={(a) => (
-            <dl>
-              <DetailRow
-                label="Price"
-                value={`$${money(a.amountUsd)}${a.interval === "month" ? " per month" : " one off"}`}
-              />
-              <DetailRow label="Detail" value={a.detail} />
-              <DetailRow
-                label="Published"
-                value={a.published ? "Live" : "Hidden"}
-              />
-            </dl>
-          )}
-        />
-
-        <EditModalAddOn />
-      </EditorShell>
-    </div>
-  );
-}
-
-// --- Modals -----------------------------------------------------------------
-// Separate components so each can read its own shell's context.
-
-function EditModalTier() {
-  return (
-    <EditModal<PricingTier>
-      action={savePricingTier}
-      title={(t) => (t ? `Edit ${t.name}` : "New tier")}
-      description="Amounts are plain numbers. The site adds “From”, the currency and the separators."
-      render={(t) => (
+    <Section title="Pricing" hint={tierPrice(t)}>
+      <Choice
+        name="mode"
+        label="Pricing mode"
+        options={[
+          ["from", "Starting price"],
+          ["quote", "Quote only"],
+        ]}
+      />
+      {t.mode === "from" ? (
         <>
-          <Field label="Name" name="name" defaultValue={t?.name} required />
-          <SelectField
-            label="Pricing mode"
-            name="mode"
-            defaultValue={t?.mode ?? "from"}
-            options={[
-              { label: "Starting price", value: "from" },
-              { label: "Quote only", value: "quote" },
-            ]}
-            hint="Quote only shows “On request” and changes the button to booking a call."
-          />
-          <Area
-            label="Best for"
-            name="bestFor"
-            defaultValue={t?.bestFor}
-            rows={2}
-          />
-          <Field
-            label="Price, USD"
-            name="amountUsd"
-            type="number"
-            defaultValue={t?.amountUsd}
-            hint="Ignored when quote only."
-          />
-          <Field
-            label="Price, ETB"
-            name="amountEtb"
-            type="number"
-            defaultValue={t?.amountEtb}
-            hint="Shown to visitors in Ethiopia."
-          />
-          <Field label="Timeline" name="timeline" defaultValue={t?.timeline} />
-          <Field
-            label="Payment"
-            name="payment"
-            defaultValue={t?.payment}
-            placeholder="30 / 40 / 30 milestones"
-          />
-          <ListInput
-            label="What it includes"
-            name="includes"
-            defaultValues={readStringList(t?.includes)}
-          />
-          <div className="space-y-3 sm:col-span-2">
-            <Switch
-              name="highlighted"
-              label="Highlighted"
-              defaultChecked={Boolean(t?.highlighted)}
-              hint="Adds the “Most Popular” treatment. Use on one tier."
-            />
-            <Switch
-              name="published"
-              label="Published"
-              defaultChecked={t ? Boolean(t.published) : true}
-              hint="Turn off to hide from the site without deleting."
-            />
-          </div>
+          <Field name="amountUsd" label="Price (USD)" type="number" />
+          <Field name="amountEtb" label="Price (ETB)" type="number" />
         </>
+      ) : (
+        <p className="o-hint o-wide">
+          Visitors can book a call for a quote. Saving clears both amounts.
+        </p>
       )}
+      <Toggle
+        name="highlighted"
+        label="Most popular"
+        hint="Highlight this plan on the pricing page."
+      />
+      <Publication />
+    </Section>
+  );
+}
+
+function Preview({ extra = false }: { extra?: boolean }) {
+  const value = useWatch();
+  if (extra)
+    return (
+      <>
+        <h3>{value.name}</h3>
+        <p>{addOnPrice(value as AddOn)}</p>
+        <p>{value.detail}</p>
+      </>
+    );
+  const t = value as PricingTier;
+  return (
+    <>
+      {t.highlighted && (
+        <span className="o-feature">
+          <Star size={16} />
+          Most popular
+        </span>
+      )}
+      <h3>{t.name}</h3>
+      <p>{t.bestFor}</p>
+      <h3>{tierPrice(t)}</h3>
+      <p>
+        {t.timeline} · {t.payment}
+      </p>
+      <ul>
+        {readStringList(t.includes).map((v, i) => (
+          <li key={i}>{v}</li>
+        ))}
+      </ul>
+    </>
+  );
+}
+export function PricingEditor({ tiers, addOns }: { tiers: PricingTier[]; addOns: AddOn[] }) {
+  const extras = useSearchParams().get("section") === "extras";
+  function select(section: string | null) {
+    updateQuery(
+      {
+        section,
+        view: null,
+        filter: null,
+        page: null,
+        q: null,
+        edit: null,
+        tab: null,
+        preview: null,
+      },
+      true,
+    );
+  }
+  const tabs = (
+    <nav className="o-tabs mb-5" aria-label="Pricing section">
+      <button aria-current={!extras ? "page" : undefined} onClick={() => select(null)}>
+        Tiers ({tiers.length})
+      </button>
+      <button aria-current={extras ? "page" : undefined} onClick={() => select("extras")}>
+        Add-ons ({addOns.length})
+      </button>
+    </nav>
+  );
+  return extras ? (
+    <CollectionView
+      key="extras"
+      rows={addOns}
+      collection="add-ons"
+      itemName="add-on"
+      title="Pricing"
+      description="Optional extras are shown to visitors outside Ethiopia."
+      extra={tabs}
+      defaultView="list"
+      describe={(a) => ({ name: a.name, summary: a.detail, detail: addOnPrice(a) })}
+      editor={(a) => ({
+        defaults: { ...a, interval: a?.interval ?? "month", published: a ? !!a.published : true },
+        tabs: [
+          {
+            key: "details",
+            label: "Details",
+            content: (
+              <Section title="Add-on">
+                <Field name="name" label="Name" />
+                <Field name="amountUsd" label="Price (USD)" type="number" />
+                <Choice
+                  name="interval"
+                  label="Billing"
+                  options={[
+                    ["month", "Per month"],
+                    ["once", "One time"],
+                  ]}
+                />
+                <Field name="detail" label="Description" rows={3} />
+                <Publication />
+              </Section>
+            ),
+          },
+        ],
+        preview: <Preview extra />,
+      })}
     />
-  );
-}
-
-function EditModalAddOn() {
-  return (
-    <EditModal<AddOn>
-      action={saveAddOn}
-      title={(a) => (a ? `Edit ${a.name}` : "New add-on")}
-      render={(a) => (
-        <>
-          <Field label="Name" name="name" defaultValue={a?.name} required />
-          <Field
-            label="Price, USD"
-            name="amountUsd"
-            type="number"
-            defaultValue={a?.amountUsd}
-            required
-          />
-          <Area label="Detail" name="detail" defaultValue={a?.detail} rows={2} />
-          <SelectField
-            label="Interval"
-            name="interval"
-            defaultValue={a?.interval ?? "month"}
-            options={[
-              { label: "Per month", value: "month" },
-              { label: "One off", value: "once" },
-            ]}
-          />
-          <div className="sm:col-span-2">
-            <Switch
-              name="published"
-              label="Published"
-              defaultChecked={a ? Boolean(a.published) : true}
-            />
-          </div>
-        </>
-      )}
+  ) : (
+    <CollectionView
+      key="tiers"
+      rows={tiers}
+      collection="pricing-tiers"
+      title="Pricing"
+      itemName="tier"
+      description="Manage packages and starting prices in dollars and birr."
+      extra={tabs}
+      describe={(t) => ({
+        name: t.name,
+        summary: t.bestFor,
+        detail: (
+          <>
+            <strong className="block mb-3">{tierPrice(t)}</strong>
+            {readStringList(t.includes).map((v, i) => (
+              <div className="flex items-start gap-2 my-2" key={i}>
+                <Check className="text-brand mt-0.5" />
+                {v}
+              </div>
+            ))}
+          </>
+        ),
+        meta: t.highlighted ? (
+          <span className="o-feature">
+            <Star size={14} />
+            Most popular
+          </span>
+        ) : null,
+      })}
+      editor={(t) => ({
+        defaults: {
+          ...t,
+          includes: t?.includes ?? [],
+          mode: t?.mode ?? "from",
+          highlighted: !!t?.highlighted,
+          published: t ? !!t.published : true,
+        },
+        tabs: [
+          {
+            key: "details",
+            label: "Details",
+            content: (
+              <>
+                <Section title="Package details">
+                  <Field name="name" label="Name" wide />
+                  <Field name="bestFor" label="Best for" rows={2} />
+                  <Field name="timeline" label="Timeline" />
+                  <Field name="payment" label="Payment" placeholder="30 / 40 / 30 milestones…" />
+                </Section>
+                <Section title="What’s included">
+                  <ListInput name="includes" />
+                </Section>
+              </>
+            ),
+          },
+        ],
+        aside: <Costs />,
+        preview: <Preview />,
+      })}
     />
-  );
-}
-
-// --- Small presentational bits ---------------------------------------------
-
-function Chip({
-  children,
-  icon,
-  muted,
-}: {
-  children: React.ReactNode;
-  icon?: React.ReactNode;
-  muted?: boolean;
-}) {
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[0.65rem]",
-        muted
-          ? "border-line bg-panel-strong text-ink-muted"
-          : "border-line bg-panel text-ink-muted",
-      )}
-    >
-      {icon}
-      {children}
-    </span>
-  );
-}
-
-function EmptyState({ message }: { message: string }) {
-  return (
-    <p className="rounded-[1.25rem] border border-dashed border-line px-4 py-10 text-center text-sm text-ink-muted">
-      {message}
-    </p>
   );
 }

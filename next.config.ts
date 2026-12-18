@@ -17,6 +17,8 @@ const securityHeaders = [
 ];
 
 const nextConfig: NextConfig = {
+  // The authenticated media action accepts 8 MB plus multipart overhead.
+  experimental: { serverActions: { bodySizeLimit: "9mb" } },
   // Build a self-contained server bundle for the Docker/Dokploy VPS deploy.
   output: "standalone",
 
