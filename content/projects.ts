@@ -436,6 +436,84 @@ export const PROJECTS: Project[] = [
     status: "live",
     order: 11,
   },
+  {
+    slug: "waga-wallet",
+    title: "Personal Money Tracker",
+    client: "Waga Wallet",
+    country: "Ethiopia",
+    countryCode: "ET",
+    industry: "Personal Finance / FinTech",
+    summary:
+      "A private money tracker that turns bank SMS into transactions you approve, with budgets, savings goals and reports that work offline.",
+    problem:
+      "Banks send a text for every payment, but turning those messages into a budget means typing each one in by hand.",
+    approach: [
+      {
+        title: "Started from the bank text",
+        description:
+          "We began with the SMS people already receive and designed a flow where they choose which senders and dates to include, instead of retyping payments.",
+      },
+      {
+        title: "Kept the person in charge",
+        description:
+          "An AI assistant suggests the amount and category, but nothing is recorded as a transaction until the owner approves it. Uploaded, parsed and recorded stay separate states.",
+      },
+      {
+        title: "Made it work offline",
+        description:
+          "We built the phone app to work fully offline, with a small cloud behind it that syncs when a connection is available.",
+      },
+    ],
+    whatWeBuilt:
+      "An Android money tracker with monthly budgets, spending reports, savings goals, accounts, loans and receipts, plus a website and a cloud that syncs the phone. Connected AI assistants such as ChatGPT and Claude review bank messages and ask before recording anything.",
+    techStack: ["Flutter", "Laravel", "Vue", "Inertia", "PostgreSQL", "MCP"],
+    liveUrl: "https://waga.doxaplc.com",
+    logo: `${CDN}/work/waga-logo.svg`,
+    coverImage: `${CDN}/work/waga.png`,
+    featured: false,
+    ownProduct: true,
+    status: "live",
+    order: 12,
+  },
+  {
+    slug: "tena-journal",
+    title: "Nutrition and Activity Journal",
+    client: "Tena",
+    country: "Ethiopia",
+    countryCode: "ET",
+    industry: "Health / Nutrition",
+    summary:
+      "A bilingual nutrition and activity journal. Log meals, water and workouts directly, or describe a meal to your own AI assistant.",
+    problem:
+      "Logging food usually means searching a database for every ingredient, which is slow for shared dishes like beyaynetu and easy to give up on.",
+    approach: [
+      {
+        title: "Let people log in their own words",
+        description:
+          "We designed the journal so a meal can be described or photographed to an AI assistant, and the estimate lands in the journal only when the person asks for it.",
+      },
+      {
+        title: "Kept every number editable",
+        description:
+          "Portions, calories and macros stay adjustable, and the journal shows how much information went into a daily or weekly total.",
+      },
+      {
+        title: "Built it for English and Amharic",
+        description:
+          "The whole interface switches between English and አማርኛ in place, and new members are approved by an administrator before they get a private journal.",
+      },
+    ],
+    whatWeBuilt:
+      "A journal for meals, barcodes, water, weight and movement, with a weekly review that compares intake with estimated burn. It connects to ChatGPT, Claude, Gemini, Grok Build and other compatible assistants through MCP, and each approved member gets a private journal.",
+    techStack: ["React", "Node.js", "TypeScript", "PostgreSQL", "MCP"],
+    liveUrl: "https://tena.doxaplc.com",
+    logo: `${CDN}/work/tena-logo.svg`,
+    coverImage: `${CDN}/work/tena.png`,
+    featured: false,
+    ownProduct: true,
+    status: "live",
+    order: 13,
+  },
 ];
 
 export const sortedProjects = [...PROJECTS].sort((a, b) => a.order - b.order);
