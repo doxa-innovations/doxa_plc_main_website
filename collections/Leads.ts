@@ -12,9 +12,8 @@ import { touchFields } from "./fields/touch";
  * trace. Now the row is the source of truth and mail delivery is a best-effort
  * step recorded against it.
  *
- * `status` ships unused: the panel is read-only for now, but having the column
- * from day one means turning /olympus into a pipeline later is a UI change
- * rather than a schema migration on live data.
+ * Olympus editors can update the pipeline status and internal notes.
+ * The submitted message and attribution remain read-only.
  */
 export const Leads: CollectionConfig = {
   slug: "leads",

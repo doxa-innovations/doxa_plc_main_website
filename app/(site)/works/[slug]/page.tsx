@@ -130,7 +130,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
               </div>
 
               {/* How we approached it */}
-              <div>
+              {project.approach.length > 0 && <div>
                 <h2 className="font-display text-2xl font-semibold text-ink">
                   How we approached it
                 </h2>
@@ -155,7 +155,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
                     </li>
                   ))}
                 </ol>
-              </div>
+              </div>}
 
               {/* The solution */}
               <div>

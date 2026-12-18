@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
  * readers rather than an unlabelled canvas.
  */
 
-const BAR = "#b277d3";
+const BAR = "var(--bright)";
 
 export function Card({
   title,
@@ -23,48 +23,15 @@ export function Card({
   className?: string;
 }) {
   return (
-    <section
-      className={cn(
-        "rounded-[1.25rem] border border-line bg-panel p-5",
-        className,
-      )}
-    >
+    <section className={cn("o-box p-5", className)}>
       {title && (
         <div className="mb-4">
-          <h2 className="font-display text-sm font-semibold text-ink">
-            {title}
-          </h2>
-          {subtitle && (
-            <p className="mt-0.5 text-xs text-ink-muted">{subtitle}</p>
-          )}
+          <h2 className="text-ink">{title}</h2>
+          {subtitle && <p className="mt-1 text-[13px] text-ink-muted">{subtitle}</p>}
         </div>
       )}
       {children}
     </section>
-  );
-}
-
-/**
- * A single number that matters. Not a chart: one value with no trend to show
- * has no shape, and drawing it as a chart would be decoration.
- */
-export function StatTile({
-  label,
-  value,
-  hint,
-}: {
-  label: string;
-  value: string;
-  hint?: string;
-}) {
-  return (
-    <div className="rounded-[1.25rem] border border-line bg-panel p-5">
-      <p className="text-xs font-medium text-ink-muted">{label}</p>
-      <p className="mt-2 font-display text-3xl font-semibold tabular-nums tracking-tight text-ink">
-        {value}
-      </p>
-      {hint && <p className="mt-1 text-xs text-ink-muted/80">{hint}</p>}
-    </div>
   );
 }
 
@@ -96,16 +63,24 @@ export function BarList({
   const hasSecondary = data.some((d) => d.secondary !== undefined);
 
   return (
-    <table className="w-full text-sm">
+    <table className="w-full table-fixed text-sm">
       <caption className="sr-only">
         {valueLabel} by category
         {hasSecondary ? ", with leads" : ""}
       </caption>
-      <thead className="sr-only">
+      <thead className="text-xs text-ink-muted text-right">
         <tr>
-          <th scope="col">Category</th>
-          <th scope="col">{valueLabel}</th>
-          {hasSecondary && <th scope="col">Leads</th>}
+          <th scope="col" className="text-left font-medium">
+            Source
+          </th>
+          <th scope="col" className="w-16 font-medium">
+            {valueLabel}
+          </th>
+          {hasSecondary && (
+            <th scope="col" className="w-14 font-medium">
+              Leads
+            </th>
+          )}
         </tr>
       </thead>
       <tbody>
@@ -117,7 +92,7 @@ export function BarList({
                     and the text is always legible on top of it. */}
                 <div
                   aria-hidden
-                  className="absolute inset-y-0 left-0 rounded-r-[4px] opacity-25 transition-[width] duration-300 ease-[cubic-bezier(0.16,1,0.32,1)]"
+                  className="absolute inset-y-0 left-0 rounded-r-[4px] opacity-15"
                   style={{
                     width: `${Math.max((d.value / max) * 100, 1.5)}%`,
                     backgroundColor: BAR,
@@ -126,9 +101,7 @@ export function BarList({
                 <div className="relative flex min-h-[26px] items-center gap-2 px-2">
                   <span className="truncate text-ink">{d.label}</span>
                   {d.sublabel && (
-                    <span className="truncate text-xs text-ink-muted">
-                      {d.sublabel}
-                    </span>
+                    <span className="truncate text-xs text-ink-muted">{d.sublabel}</span>
                   )}
                 </div>
               </div>

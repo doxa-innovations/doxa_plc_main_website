@@ -1,3 +1,13 @@
+import Link from "next/link";
+import {
+  ArrowUpRight,
+  MousePointerClick,
+  UsersRound,
+  Inbox,
+  Percent,
+  Plus,
+  ChevronRight,
+} from "lucide-react";
 import {
   getCampaigns,
   getChannels,
@@ -6,126 +16,177 @@ import {
   getSeries,
   isTimeframe,
   TIMEFRAMES,
-  type TimeframeKey,
 } from "@/lib/analytics";
 import { requireUser } from "@/lib/auth";
-
+import { getPayloadClient } from "@/lib/payload";
 import { TimeframeTabs } from "./_components/TimeframeTabs";
 import { TrendChart } from "./_components/TrendChart";
-import { BarList, Card, StatTile } from "./_components/primitives";
+import { BarList, Card } from "./_components/primitives";
 
 export const dynamic = "force-dynamic";
+export const metadata = { title: "Overview" };
 
 export default async function OverviewPage({
   searchParams,
 }: {
   searchParams: Promise<{ range?: string }>;
 }) {
-  // Guard BEFORE any query. The layout guards too, but layouts and pages
-  // render concurrently, so the layout's redirect does not stop this page from
-  // fetching and rendering into the redirect response body.
   await requireUser();
-
   const { range } = await searchParams;
-  const timeframe: TimeframeKey = isTimeframe(range) ? range : "30d";
-
-  const [kpis, series, channels, campaigns, countries] = await Promise.all([
-    getKpis(timeframe),
-    getSeries(timeframe),
-    getChannels(timeframe),
-    getCampaigns(timeframe),
-    getCountries(timeframe),
+  const period = isTimeframe(range) ? range : "30d";
+  const payload = await getPayloadClient();
+  const [kpis, series, channels, campaigns, countries, projects, recent] = await Promise.all([
+    getKpis(period),
+    getSeries(period),
+    getChannels(period),
+    getCampaigns(period),
+    getCountries(period),
+    payload.find({
+      collection: "projects",
+      depth: 0,
+      limit: 4,
+      sort: "-updatedAt",
+      select: { client: true, coverImage: true, title: true, published: true },
+    }),
+    payload.find({
+      collection: "leads",
+      depth: 0,
+      limit: 4,
+      sort: "-createdAt",
+      select: {
+        name: true,
+        status: true,
+        createdAt: true,
+        projectType: true,
+        notificationSent: true,
+        confirmationSent: true,
+      },
+    }),
   ]);
-
+  const stats = [
+    { label: "Visits", value: kpis.visits.toLocaleString("en"), icon: MousePointerClick },
+    { label: "Unique visitors", value: kpis.visitors.toLocaleString("en"), icon: UsersRound },
+    { label: "Leads", value: kpis.leads.toLocaleString("en"), icon: Inbox },
+    {
+      label: "Lead rate",
+      value: kpis.leadRate.toLocaleString("en", { maximumFractionDigits: 2 }) + "%",
+      icon: Percent,
+    },
+  ];
   return (
-    <div className="space-y-6">
-      <header className="flex flex-wrap items-center justify-between gap-4">
+    <>
+      <header className="o-heading">
         <div>
-          <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-            Overview
-          </h1>
-          <p className="mt-1 text-sm text-ink-muted">
-            Where visitors come from, and which of them become enquiries.
-          </p>
+          <h1>Overview</h1>
+          <p>Website traffic, recent work and enquiries.</p>
         </div>
-        <TimeframeTabs active={timeframe} basePath="/olympus" />
+        <TimeframeTabs active={period} basePath="/olympus" />
       </header>
-
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Visits" value={kpis.visits.toLocaleString()} />
-        <StatTile
-          label="Unique visitors"
-          value={kpis.visitors.toLocaleString()}
-          // Say what the number cannot know. Visitors who decline analytics are
-          // identified by a hash that rotates at midnight UTC, so someone
-          // returning on three days counts three times. Visits and Leads are
-          // exact; this one is an upper bound.
-          hint={
-            timeframe === "7d"
-              ? "Approximate over multiple days"
-              : "Upper bound, see note below"
-          }
-        />
-        <StatTile label="Leads" value={kpis.leads.toLocaleString()} />
-        <StatTile
-          label="Lead rate"
-          value={`${kpis.leadRate.toFixed(kpis.leadRate < 10 ? 1 : 0)}%`}
-          hint={`${kpis.leads} of ${kpis.visits} visits`}
-        />
-      </div>
-
-      <Card
-        title="Traffic and enquiries"
-        subtitle={`${TIMEFRAMES[timeframe].label}, bucketed by ${series.granularity} in UTC`}
-      >
-        <TrendChart
-          points={series.points}
-          granularity={series.granularity}
-        />
-      </Card>
-
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="o-overview">
+        <dl className="o-stats o-box">
+          {stats.map(({ label, value, icon: Icon }) => (
+            <div key={label}>
+              <dt>
+                <Icon />
+                {label}
+              </dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
         <Card
-          title="Channels"
-          subtitle="Visits, and the leads each produced"
+          title="Traffic and enquiries"
+          subtitle={`${TIMEFRAMES[period].label} · ${series.granularity === "day" ? "Daily" : "Weekly"} totals in UTC`}
         >
+          <TrendChart points={series.points} granularity={series.granularity} />
+        </Card>
+        <section className="o-box o-recent">
+          <div className="flex justify-between items-center">
+            <h2>Recent projects</h2>
+            <Link className="o-icon" href="/olympus/content/works" aria-label="All projects">
+              <ArrowUpRight />
+            </Link>
+          </div>
+          {projects.docs.map((project, i) => (
+            <Link
+              key={project.id}
+              href={`/olympus/content/works?edit=${project.id}`}
+              className="o-recent-row"
+            >
+              <img
+                alt=""
+                src={project.coverImage}
+                width={78}
+                height={48}
+                loading={i < 2 ? "eager" : "lazy"}
+              />
+              <span className="min-w-0 flex-1">
+                <strong className="block truncate">{project.client}</strong>
+                <span className="block o-muted text-xs truncate">
+                  {project.published ? project.title : "Hidden"}
+                </span>
+              </span>
+              <ChevronRight />
+            </Link>
+          ))}
+          {!projects.totalDocs && (
+            <p className="o-muted py-5">Create a case study to start your portfolio.</p>
+          )}
+          <Link className="o-btn primary mt-4" href="/olympus/content/works?edit=new">
+            <Plus />
+            Add project
+          </Link>
+        </section>
+        <Card title="Channels" subtitle="Visits and leads by last touch">
           <BarList
-            data={channels.map((c) => ({
-              label: c.channel,
-              value: c.visits,
-              secondary: c.leads,
-            }))}
+            data={channels.map((c) => ({ label: c.channel, value: c.visits, secondary: c.leads }))}
             valueLabel="Visits"
           />
         </Card>
-
-        <Card title="Countries" subtitle="From CDN geo headers">
+        <section className="o-box o-recent">
+          <div className="flex justify-between items-center">
+            <h2>Latest leads</h2>
+            <Link className="o-text" href="/olympus/leads">
+              View all <ArrowUpRight />
+            </Link>
+          </div>
+          {recent.docs.map((lead) => (
+            <Link key={lead.id} className="o-recent-row" href={`/olympus/leads/${lead.id}`}>
+              <span className="o-avatar">{lead.name.slice(0, 1)}</span>
+              <span className="flex-1 min-w-0">
+                <strong className="block truncate">{lead.name}</strong>
+                <span className="block o-muted text-xs truncate">
+                  {lead.notificationSent && lead.confirmationSent
+                    ? lead.projectType || "Enquiry"
+                    : "Email delivery failed"}
+                </span>
+              </span>
+              <span className="capitalize text-xs o-muted">{lead.status}</span>
+            </Link>
+          ))}
+          {!recent.totalDocs && (
+            <p className="o-muted py-4">New contact form submissions will appear here.</p>
+          )}
+        </section>
+        <Card title="Campaigns" subtitle="Tagged visits">
           <BarList
-            data={countries.map((c) => ({ label: c.label, value: c.visits }))}
+            data={campaigns.map((c) => ({ ...c, value: c.visits }))}
             valueLabel="Visits"
-            emptyMessage="No country data yet. This is populated by Cloudflare in production."
+            emptyMessage="Use utm_campaign on your links to track a campaign."
+          />
+        </Card>
+        <Card title="Countries" subtitle="Visitor locations from CDN headers">
+          <BarList
+            data={countries.map((c) => ({ ...c, value: c.visits }))}
+            valueLabel="Visits"
+            emptyMessage="No location data for this period."
           />
         </Card>
       </div>
-
-      <Card title="Campaigns" subtitle="Tagged traffic only">
-        <BarList
-          data={campaigns.map((c) => ({
-            label: c.label,
-            sublabel: c.sublabel,
-            value: c.visits,
-          }))}
-          valueLabel="Visits"
-          emptyMessage="No tagged campaigns yet. Add utm_campaign to your ad links to see them here."
-        />
-      </Card>
-
-      <p className="text-xs leading-relaxed text-ink-muted/80">
-        Visits and leads are exact counts. Unique visitors is an upper bound:
-        anyone who has not accepted analytics cookies is identified by a hash
-        that rotates at midnight UTC, so a repeat visitor is counted once per
-        day. Everything is bucketed in UTC.
+      <p className="o-muted text-xs mt-5">
+        Unique visitors is an estimate. Without analytics consent, a returning visitor is counted
+        once per day. Lead rate is the percentage of visits that resulted in an enquiry.
       </p>
-    </div>
+    </>
   );
 }

@@ -26,19 +26,5 @@ export default async function TestimonialsEditorPage() {
     overrideAccess: true,
   });
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-          Testimonials
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          The scrolling row at the foot of the home page. Click a card to read
-          it, the pencil to change it, the grip to move it.
-        </p>
-      </header>
-
-      <TestimonialsEditor testimonials={testimonials.docs} />
-    </div>
-  );
+  return <TestimonialsEditor testimonials={testimonials.docs} />;
 }

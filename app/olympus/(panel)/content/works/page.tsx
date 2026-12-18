@@ -1,3 +1,4 @@
+import { allCountries } from "@/lib/countries";
 import type { Metadata } from "next";
 
 import { requireUser } from "@/lib/auth";
@@ -21,19 +22,5 @@ export default async function WorksEditorPage() {
     overrideAccess: true,
   });
 
-  return (
-    <div className="space-y-6">
-      <header>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-ink">
-          Works
-        </h1>
-        <p className="mt-1 text-sm text-ink-muted">
-          Click a project to read it, the pencil to change it, the grip to move
-          it.
-        </p>
-      </header>
-
-      <WorksEditor projects={docs} />
-    </div>
-  );
+  return <WorksEditor countries={allCountries()} projects={docs} />;
 }
