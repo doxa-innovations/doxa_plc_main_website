@@ -1,130 +1,134 @@
 "use client";
 
 import { useState } from "react";
-import { motion, useReducedMotion } from "motion/react";
-import { PAYMENT_MILESTONES } from "@/content/process";
-import { useScrollDirection } from "@/components/marketing/useScrollDirection";
+import { PAYMENT_MILESTONES, milestonePayments } from "@/content/process";
 
-const EASE = [0.16, 1, 0.3, 1] as const;
-
-/** How long one segment takes to fill. */
-const FILL = 0.6;
-
-/** Quiet gap after a segment finishes before the next starts. */
-const GAP = 0.4;
-
-/** So milestone i starts only once i-1 has finished and the pause has passed. */
-const STEP = FILL + GAP;
-
-/**
- * The 30 / 40 / 30 milestone bar, filling like a battery when it scrolls in.
- *
- * ONE viewport observer, on the outer container, with the states propagated to
- * the children as variants. Each element used to carry its own `whileInView`,
- * which made the timing unreliable: a segment starts at `flex-basis: 0%`, so it
- * is a zero-width box, and an observer watching a zero-area target does not
- * report intersection the way a laid-out one does. The last segment in
- * particular could sit unfilled well past its turn. Observing the container
- * once and staggering by delay makes every milestone land on schedule.
- *
- * The fill replays every time the bar is scrolled DOWN onto, and never when it
- * is scrolled back UP onto. Arriving from below means the visitor has already
- * watched it fill and is on their way back to something above it; refilling
- * under them there reads as a glitch rather than as an entrance. It is restored
- * at its end state instead, with the transition zeroed so nothing moves.
- *
- * `initial` never branches on `useReducedMotion()`, because the hook disagrees
- * between server and client and would desync hydration. Only the transition is
- * branched.
- */
-export function PaymentTimeline() {
-  const reduce = useReducedMotion();
-  const at = (i: number) => (reduce ? 0 : i * STEP);
-
-  const direction = useScrollDirection();
-  const [state, setState] = useState<"hidden" | "show">("hidden");
-  // Set when the bar is restored rather than played, which zeroes every
-  // duration below for that one pass.
-  const [instant, setInstant] = useState(false);
-
-  const still = reduce || instant;
+export function PaymentTimeline({ currency }: { currency: "USD" | "ETB" }) {
+  const [input, setInput] = useState(currency === "ETB" ? "100000" : "5000");
+  const [index, setIndex] = useState(0);
+  const cents = milestonePayments(input);
+  const valid = cents !== null;
+  const amount = new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency,
+    // When a payment includes cents, line up all three amounts to the cent.
+    minimumFractionDigits: cents?.some((payment) => payment % 100) ? 2 : 0,
+    maximumFractionDigits: 2,
+  });
+  const selected = PAYMENT_MILESTONES[index];
 
   return (
-    <motion.div
-      initial="hidden"
-      animate={state}
-      viewport={{ once: false, amount: 0.4 }}
-      onViewportEnter={() => {
-        setInstant(direction.current === "up");
-        setState("show");
-      }}
-      onViewportLeave={() => {
-        // Rearm while off screen, so the next downward pass fills from empty.
-        // Safe to do unseen — by definition nothing here is on screen to reset.
-        setInstant(false);
-        setState("hidden");
-      }}
-      className="rounded-[1.5rem] border border-line bg-panel p-6 shadow-[0_40px_90px_-50px_rgba(124,60,180,0.6)] sm:p-8"
-    >
-      {/* The track stays visible under the fill, so an unfilled segment reads
-          as "not yet paid" rather than as missing layout. */}
-      <div
-        aria-hidden
-        className="flex h-11 overflow-hidden rounded-xl bg-panel-strong"
-      >
-        {PAYMENT_MILESTONES.map((m, i) => (
-          <motion.div
-            key={m.label}
-            variants={{
-              hidden: { flexBasis: "0%" },
-              show: { flexBasis: `${m.percent}%` },
-            }}
-            transition={
-              still
-                ? { duration: 0 }
-                : { duration: FILL, delay: at(i), ease: EASE }
-            }
-            className={
-              i % 2 === 0
-                ? "flex shrink-0 items-center justify-center overflow-hidden bg-pj-primary text-sm font-bold text-pj-white"
-                : "flex shrink-0 items-center justify-center overflow-hidden bg-pj-secondary text-sm font-bold text-pj-accent"
-            }
+    <div className="grid items-center gap-12 lg:grid-cols-[.9fr_1.1fr] lg:gap-20">
+      <div>
+        <h2 className="text-balance font-display text-3xl font-semibold tracking-tight sm:text-4xl lg:text-5xl">
+          Pay in three milestones
+        </h2>
+        <p className="mt-4 max-w-md text-pretty leading-7 text-ink-muted">
+          The first call is free. Our usual split is 30%, 40% and 30%. Try a
+          project total to see when each payment falls due.
+        </p>
+        <label
+          htmlFor="project-example"
+          className="mt-7 block text-sm font-semibold"
+        >
+          Example project total
+        </label>
+        <div className="mt-2 flex max-w-sm items-center gap-3 rounded-2xl border border-line-strong bg-surface px-5 focus-within:outline-2 focus-within:-outline-offset-1 focus-within:outline-brand">
+          <span id="total-currency" className="font-medium text-brand">
+            {currency}
+          </span>
+          <input
+            id="project-example"
+            aria-describedby="total-currency total-hint"
+            name="exampleTotal"
+            inputMode="decimal"
+            autoComplete="off"
+            type="text"
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            aria-invalid={!valid}
+            className="h-14 w-full min-w-0 bg-transparent text-xl font-semibold tabular-nums"
+          />
+        </div>
+        <p
+          id="total-hint"
+          aria-live="polite"
+          className="mt-3 max-w-sm text-sm text-ink-muted"
+        >
+          {valid
+            ? "This is an illustration. Your signed agreement sets the actual amounts and dates."
+            : "Enter a positive total with up to 10 digits and two decimal places, such as 5,000.50."}
+        </p>
+      </div>
+      <div>
+        <div
+          className="relative mx-auto mb-7 grid aspect-square w-48 place-items-center sm:w-56"
+          aria-hidden
+        >
+          <div className="absolute inset-0 rounded-full bg-panel-strong" />
+          <div
+            className="absolute inset-0 rounded-full transition-transform duration-700 ease-[cubic-bezier(.22,1,.36,1)]"
+            style={{ transform: `rotate(${[0, -126, -252][index]}deg)` }}
           >
-            <motion.span
-              variants={{ hidden: { opacity: 0 }, show: { opacity: 1 } }}
-              transition={
-                still
-                  ? { duration: 0 }
-                  : { duration: 0.3, delay: at(i) + FILL * 0.5 }
-              }
+            {PAYMENT_MILESTONES.map((m, i) => (
+              <div
+                key={m.label}
+                className="absolute inset-0 rounded-full transition-opacity duration-500"
+                style={{
+                  opacity: i === index ? 1 : i === 1 ? 0.5 : 0.29,
+                  background: `conic-gradient(from -54deg, transparent ${[0, 30, 70][i]}%, var(--brand) ${[0, 30, 70][i]}% ${[29, 69, 99][i]}%, transparent ${[29, 69, 99][i]}%)`,
+                  maskImage:
+                    "radial-gradient(closest-side, transparent 76%, black 77% 99%, transparent)",
+                }}
+              />
+            ))}
+          </div>
+          <div className="absolute inset-[13%] grid place-content-center rounded-full bg-deep text-center">
+            <strong
+              key={index}
+              className="ph-rise font-display text-4xl font-semibold tabular-nums sm:text-5xl"
             >
-              {m.percent}%
-            </motion.span>
-          </motion.div>
-        ))}
+              {selected.percent}%
+            </strong>
+            <span className="mt-1 text-sm text-ink-muted">
+              {selected.label}
+            </span>
+          </div>
+        </div>
+        <div className="space-y-2" role="group" aria-label="Payment milestones">
+          {PAYMENT_MILESTONES.map((m, i) => (
+            <button
+              key={m.label}
+              type="button"
+              aria-pressed={index === i}
+              onClick={() => setIndex(i)}
+              className="flex w-full flex-wrap items-baseline justify-between gap-x-2 gap-y-1 rounded-2xl border border-transparent p-4 text-left hover:bg-panel aria-pressed:border-line-strong aria-pressed:bg-surface"
+            >
+              <span className="font-semibold">
+                <span className="mr-2 text-brand tabular-nums">
+                  {m.percent}%
+                </span>
+                {m.label}
+              </span>
+              <strong className="font-medium tabular-nums">
+                {valid ? amount.format(cents[i] / 100) : ""}
+              </strong>
+              <span className="basis-full text-sm leading-relaxed text-ink-muted">
+                {m.unlocks}
+              </span>
+            </button>
+          ))}
+        </div>
+        <p aria-live="polite" className="sr-only">
+          {valid &&
+            cents
+              .map(
+                (n, i) =>
+                  PAYMENT_MILESTONES[i].label + " " + amount.format(n / 100),
+              )
+              .join(", ")}
+        </p>
       </div>
-
-      <div className="mt-6 grid gap-6 sm:grid-cols-3">
-        {PAYMENT_MILESTONES.map((m, i) => (
-          <motion.dl
-            key={m.label}
-            variants={{
-              hidden: { opacity: 0, y: 10 },
-              show: { opacity: 1, y: 0 },
-            }}
-            transition={
-              still
-                ? { duration: 0 }
-                : { duration: 0.45, delay: at(i) + FILL * 0.5, ease: EASE }
-            }
-          >
-            <dt className="text-sm font-bold text-ink">
-              {m.percent}%, {m.label}
-            </dt>
-            <dd className="mt-1 text-sm text-ink-muted">{m.unlocks}</dd>
-          </motion.dl>
-        ))}
-      </div>
-    </motion.div>
+    </div>
   );
 }

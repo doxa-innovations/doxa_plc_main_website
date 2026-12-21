@@ -14,29 +14,29 @@ const W = 400;
 const H = 260;
 
 /** Shared dotted ground + frame. */
-function Canvas({ children }: { children: React.ReactNode }) {
+function Canvas({ children, name }: { children: React.ReactNode; name: string }) {
   return (
     <svg
       aria-hidden
       viewBox={`0 0 ${W} ${H}`}
       fill="none"
-      className="h-full w-full"
+      className="service-art h-full w-full"
     >
       <defs>
         <pattern
-          id="svc-dots"
+          id={name + "-dots"}
           width="10"
           height="10"
           patternUnits="userSpaceOnUse"
         >
           <circle cx="1" cy="1" r="1" fill="var(--grid-strong)" />
         </pattern>
-        <linearGradient id="svc-fade" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id={name + "-fade"} x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stopColor="#c69bff" stopOpacity="0.16" />
           <stop offset="100%" stopColor="#c69bff" stopOpacity="0" />
         </linearGradient>
       </defs>
-      <rect width={W} height={H} fill="url(#svc-dots)" opacity="0.7" />
+      <rect width={W} height={H} fill={`url(#${name}-dots)`} opacity="0.7" />
       {children}
     </svg>
   );
@@ -82,9 +82,9 @@ const faint = { stroke: "var(--grid-strong)", strokeWidth: 1.4 } as const;
 /** A page skeleton: hero block, heading rules, a three-up row. */
 function WebsiteArt() {
   return (
-    <Canvas>
+    <Canvas name="website">
       <Frame />
-      <rect x="76" y="76" width="120" height="46" rx="4" fill="url(#svc-fade)" {...faint} />
+      <rect x="76" y="76" width="120" height="46" rx="4" fill="url(#website-fade)" {...faint} />
       <path d="M76 136 H176" {...stroke} strokeLinecap="round" />
       <path d="M76 148 H150" {...faint} strokeLinecap="round" />
       <rect x="76" y="164" width="46" height="14" rx="7" {...stroke} />
@@ -99,7 +99,7 @@ function WebsiteArt() {
 /** Storefront: product grid, a price tag, a cart badge, and a companion phone. */
 function EcommerceArt() {
   return (
-    <Canvas>
+    <Canvas name="store">
       <Frame x={44} y={40} w={252} h={170} />
       {/* cart pill */}
       <rect x="242" y="52" width="42" height="16" rx="8" {...stroke} />
@@ -133,7 +133,7 @@ function EcommerceArt() {
 /** Internal tooling: a dashboard with a chart, KPI tiles and a data table. */
 function CustomSoftwareArt() {
   return (
-    <Canvas>
+    <Canvas name="software">
       <Frame x={50} y={36} w={300} h={182} />
       {/* sidebar */}
       <path d="M96 58 V218" {...faint} />
@@ -165,7 +165,7 @@ function CustomSoftwareArt() {
 /** Brand work: a pen-tool path with handles, mid-edit, plus swatches. */
 function BrandingArt() {
   return (
-    <Canvas>
+    <Canvas name="brand">
       <rect x="60" y="40" width="280" height="170" rx="10" fill="var(--deep)" stroke="var(--line-strong)" />
       {/* the mark being drawn */}
       <path
@@ -210,14 +210,14 @@ function BrandingArt() {
 /** A handset running a real-looking app. */
 function MobileArt() {
   return (
-    <Canvas>
+    <Canvas name="mobile">
       <rect x="152" y="26" width="96" height="200" rx="16" fill="var(--deep)" stroke="var(--line-strong)" />
       <rect x="182" y="34" width="36" height="6" rx="3" fill="var(--grid-strong)" />
       {/* header */}
       <path d="M164 60 h26" {...stroke} strokeLinecap="round" />
       <circle cx="236" cy="60" r="6" {...faint} />
       {/* feature card */}
-      <rect x="164" y="74" width="72" height="44" rx="6" fill="url(#svc-fade)" {...faint} />
+      <rect x="164" y="74" width="72" height="44" rx="6" fill="url(#mobile-fade)" {...faint} />
       <path d="M172 108 l14 -14 10 10 12 -10 16 14" {...stroke} strokeLinecap="round" strokeLinejoin="round" />
       {/* list rows */}
       {[0, 1, 2].map((i) => (
@@ -239,7 +239,7 @@ function MobileArt() {
 /** The thing you are paying us to prevent: a 500, caught and being worked. */
 function MaintenanceArt() {
   return (
-    <Canvas>
+    <Canvas name="maintenance">
       <Frame />
       <text
         x="200"

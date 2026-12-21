@@ -5,10 +5,11 @@ import type { Service } from "./types";
  * lib/content.ts; this array is what `lib/seed.ts` writes when a service is
  * missing, and what `npm run seed:content` overwrites them with.
  *
- * The lineup is fixed at these six. `slug` picks the illustration in
- * ServiceArt and is the /services#… anchor; `icon` is a lucide name resolved
- * by components/Icon.tsx. Neither is editable in /olympus, so adding a seventh
- * service here means adding its drawing and its icon mapping too.
+ * The lineup is fixed at six. The slug selects the /services/[slug] route,
+ * its illustration in ServiceArt and the brief in content/service-guides.ts.
+ * The icon maps to a Lucide icon in components/Icon.tsx. New services need all
+ * three, plus an initial selection in content/service-examples.ts. Editors
+ * choose and reorder the published examples in Olympus after seeding.
  *
  * `startingFrom` anchors both the page copy and the Service/Offer JSON-LD so
  * prices never drift between the two.

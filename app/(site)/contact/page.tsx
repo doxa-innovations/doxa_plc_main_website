@@ -1,6 +1,7 @@
 import { Mail, MessageCircle, Send, MapPin, Clock } from "lucide-react";
 import { buildMetadata } from "@/lib/metadata";
 import { SITE as STATIC_SITE } from "@/content/site";
+import { GUIDES } from "@/content/service-guides";
 import { getSite, longLocation } from "@/lib/content";
 import { turnstileSiteKey } from "@/lib/turnstile";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -17,17 +18,24 @@ export const metadata = buildMetadata({
   path: "/contact",
 });
 
-export default async function ContactPage() {
-  const SITE = await getSite();
+export default async function ContactPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ service?: string | string[] }>;
+}) {
+  const [SITE, { service }] = await Promise.all([getSite(), searchParams]);
+  const projectType =
+    typeof service === "string" && Object.hasOwn(GUIDES, service)
+      ? GUIDES[service].projectType
+      : undefined;
   const whatsappUrl = `https://wa.me/${SITE.whatsapp.replace(/\D/g, "")}`;
   const telegramUrl = `https://t.me/${SITE.telegram}`;
 
   return (
     <>
       <PageHeader
-        eyebrow="Contact"
         title="Let's talk, the first call is free"
-        lead="Tell us what you're trying to build. No obligation, no upfront payment, no sales pressure."
+        lead="Tell us what you’re trying to build. The first call is free. We’ll discuss scope and cost before you decide."
       />
 
       <Section variant="muted" frame>
@@ -108,6 +116,7 @@ export default async function ContactPage() {
           <div className="lg:col-span-3">
             <div className="rounded-[1.6rem] border border-line bg-panel p-6 shadow-[0_40px_90px_-50px_rgba(124,60,180,0.6)] sm:p-8">
               <ContactForm
+                initialType={projectType}
                 turnstileSiteKey={turnstileSiteKey()}
                 fallbackEmail={SITE.email}
               />

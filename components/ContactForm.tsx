@@ -42,9 +42,11 @@ import {
  * the form, so it can never drift from what is displayed.
  */
 export function ContactForm({
+  initialType,
   turnstileSiteKey = "",
   fallbackEmail = "",
 }: {
+  initialType?: ContactInput["projectType"];
   turnstileSiteKey?: string;
   fallbackEmail?: string;
 }) {
@@ -54,6 +56,7 @@ export function ContactForm({
   const form = useForm<ContactInput>({
     resolver: zodResolver(contactSchema),
     defaultValues: {
+      projectType: initialType,
       name: "",
       email: "",
       company: "",

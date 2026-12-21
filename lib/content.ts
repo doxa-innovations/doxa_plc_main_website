@@ -72,6 +72,7 @@ function toTeamMember(doc: TeamMemberDoc): TeamMember {
 
 function toProject(doc: ProjectDoc): Project {
   return {
+    id: doc.id,
     slug: doc.slug,
     title: doc.title,
     client: doc.client,
@@ -128,6 +129,8 @@ function toService(doc: ServiceDoc): Service {
       doc.etbMode === "custom" ? "custom" : (doc.amountEtb ?? "custom"),
     billing: doc.billing,
     showInFooter: Boolean(doc.showInFooter),
+    exampleIds: (doc.examples ?? []).map((p) => typeof p === "number" ? p : p.id),
+    updatedAt: doc.updatedAt,
   };
 }
 

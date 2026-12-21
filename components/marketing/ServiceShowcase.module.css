@@ -1,0 +1,193 @@
+.panel {
+  --fill: color-mix(in srgb, var(--brand) 7%, transparent);
+  --edge: var(--line);
+  --radius: 1.875rem;
+  --reach: clamp(3.8rem, 6vw, 4.75rem);
+  --gap: clamp(0.875rem, 1.5vw, 1.15rem);
+  --pad: clamp(1.75rem, 3vw, 2.75rem);
+  display: flex;
+  isolation: isolate;
+  position: relative;
+  color: var(--ink);
+  border-radius: var(--radius);
+}
+.panel:is(:hover, :focus-visible) {
+  --fill: color-mix(in srgb, var(--brand) 12%, transparent);
+  --edge: color-mix(in srgb, var(--brand) 60%, var(--line));
+}
+.copy,
+.art {
+  position: relative;
+  min-width: 0;
+  background: var(--fill);
+  border: 1px solid var(--edge);
+  border-radius: var(--radius);
+}
+.copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: clamp(1.625rem, 2.6vw, 2.5rem);
+  padding: var(--pad);
+  overflow-wrap: anywhere;
+}
+.action {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  font-weight: 600;
+  color: color-mix(in srgb, var(--brand) 80%, var(--ink));
+}
+.action svg {
+  transition: transform 0.25s ease-out;
+}
+.panel:is(:hover, :focus-visible) .action svg {
+  transform: translate(3px, -3px);
+}
+.panel:is(:hover, :focus-visible) .action {
+  color: var(--ink);
+}
+.art {
+  display: grid;
+  place-items: center;
+}
+.art::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(var(--grid-strong) 1.1px, transparent 1.2px)
+    center / 15px 15px;
+  mask-image: radial-gradient(ellipse, black 13%, transparent 72%);
+}
+.render {
+  width: min(85%, 20.25rem);
+  position: relative;
+}
+.render::before {
+  content: "";
+  position: absolute;
+  inset: 86% 7% -4%;
+  background: radial-gradient(ellipse, rgb(72 33 128 / 23%), transparent 69%);
+}
+@media (width >= 48rem) {
+  /* The two painted halves accept clicks. Their unpainted corners overlap
+     the next link's bounding box, so they must let its pointer events through. */
+  .panel {
+    pointer-events: none;
+  }
+  .copy,
+  .art {
+    pointer-events: auto;
+  }
+  .panel + .panel {
+    margin-top: calc(var(--gap) - var(--reach));
+  }
+  .panel:nth-child(even) {
+    flex-direction: row-reverse;
+  }
+  .copy {
+    flex: 0 0 calc(50% - var(--gap) / 2);
+    padding-block: 2rem;
+  }
+  .art {
+    flex: 1 1 0;
+    min-height: clamp(16rem, 22vw, 18.5rem);
+  }
+  .panel:not(:first-child) .art {
+    margin-top: var(--reach);
+  }
+  .panel:not(:last-child) .art {
+    margin-bottom: var(--reach);
+  }
+  .panel:nth-child(odd) .copy,
+  .panel:nth-child(even) .art {
+    border-right: 0;
+  }
+  .panel:nth-child(even) .copy,
+  .panel:nth-child(odd) .art {
+    border-left: 0;
+  }
+  .panel:nth-child(odd) .art {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+  }
+  .panel:nth-child(even) .art,
+  .panel:first-child .copy {
+    border-top-right-radius: 0;
+  }
+  .panel:nth-child(even) .art,
+  .panel:last-child:nth-child(odd) .copy {
+    border-bottom-right-radius: 0;
+  }
+  .panel:last-child:nth-child(even) .copy {
+    border-bottom-left-radius: 0;
+  }
+  .panel:not(:first-child) .copy::before,
+  .panel:not(:last-child) .copy::after {
+    position: absolute;
+    content: "";
+    width: var(--radius);
+    height: var(--reach);
+    pointer-events: none;
+  }
+  .copy::before {
+    top: -1px;
+  }
+  .copy::after {
+    bottom: -1px;
+  }
+  .panel:nth-child(odd) .copy::before,
+  .panel:nth-child(odd) .copy::after {
+    right: 0;
+    border-right: 1px solid var(--edge);
+  }
+  .panel:nth-child(even) .copy::before,
+  .panel:nth-child(even) .copy::after {
+    left: 0;
+    border-left: 1px solid var(--edge);
+  }
+  .panel:nth-child(odd) .copy::before {
+    border-top-right-radius: inherit;
+  }
+  .panel:nth-child(odd) .copy::after {
+    border-bottom-right-radius: inherit;
+  }
+  .panel:nth-child(even) .copy::before {
+    border-top-left-radius: inherit;
+  }
+  .panel:nth-child(even) .copy::after {
+    border-bottom-left-radius: inherit;
+  }
+  .render {
+    width: clamp(14.5rem, 21vw, 17.5rem);
+    position: absolute;
+    max-width: 88%;
+  }
+}
+@media (width < 48rem) {
+  .panel {
+    flex-direction: column-reverse;
+    background: var(--fill);
+    border: 1px solid var(--edge);
+  }
+  .panel + .panel {
+    margin-top: 1.25rem;
+  }
+  .copy,
+  .art {
+    background: transparent;
+    border: 0;
+  }
+  .copy {
+    gap: 1.125rem;
+    padding: 0 clamp(1.125rem, 5vw, 2rem) 1.625rem;
+  }
+  .art {
+    padding-block: 1.25rem;
+  }
+  .render {
+    width: min(60%, 14rem);
+  }
+}

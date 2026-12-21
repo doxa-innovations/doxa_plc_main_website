@@ -30,7 +30,6 @@ export default async function PricingPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Pricing"
         title="Clear starting points, no surprises"
         lead="These are guides, not quotes. Every project is scoped individually, we find the right scope for your budget, not the biggest invoice."
       />

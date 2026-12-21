@@ -1,3 +1,4 @@
+import { servicePrice } from "./services";
 import { SITE } from "@/content/site";
 import type {
   AddOn,
@@ -110,32 +111,58 @@ export function localBusinessSchema(site: SiteConfig = SITE) {
   };
 }
 
-export function serviceSchema(service: Service) {
+export function serviceSchema(service: Service, ethiopia: boolean, work: Project[] = []) {
+  const url = `${SITE.url}/services/${service.slug}`;
+  const { amount, currency } = servicePrice(service, ethiopia);
   return {
     "@type": "Service",
+    "@id": url + "#service",
+    url,
     name: service.name,
     description: service.summary,
     serviceType: service.name,
+    image: url + "/share",
+    mainEntityOfPage: { "@id": url + "#page" },
     provider: { "@id": ORG_ID },
     areaServed: "Worldwide",
-    url: `${SITE.url}/services#${service.slug}`,
-    offers: {
-      "@type": "Offer",
-      price: service.startingFrom.amount,
-      priceCurrency: service.startingFrom.currency,
-      priceSpecification: {
-        "@type": "PriceSpecification",
-        minPrice: service.startingFrom.amount,
-        priceCurrency: service.startingFrom.currency,
+    audience: { "@type": "Audience", audienceType: service.forWhom },
+    ...(work.length && {
+      subjectOf: work.map(p => ({
+        "@type": "CreativeWork",
+        "@id": `${SITE.url}/works/${p.slug}#project`,
+        url: `${SITE.url}/works/${p.slug}`,
+        name: p.client + ", " + p.title,
+      })),
+    }),
+    ...(amount != null && {
+      offers: {
+        "@type": "Offer",
+        url,
+        priceCurrency: currency,
+        priceSpecification: {
+          "@type": "UnitPriceSpecification",
+          minPrice: amount,
+          priceCurrency: currency,
+          unitText: service.billing === "monthly" ? "month" : "project",
+        },
       },
-    },
+    }),
   };
 }
 
-export function creativeWorkSchema(project: Project) {
+export function creativeWorkSchema(project: Project, services: Service[] = []) {
   return {
     "@type": "CreativeWork",
-    name: `${project.client} — ${project.title}`,
+    "@id": `${SITE.url}/works/${project.slug}#project`,
+    name: `${project.client}, ${project.title}`,
+    ...(services.length > 0 && {
+      about: services.map(s => ({
+        "@type": "Service",
+        "@id": `${SITE.url}/services/${s.slug}#service`,
+        url: `${SITE.url}/services/${s.slug}`,
+        name: s.name,
+      })),
+    }),
     description: project.summary,
     url: `${SITE.url}/works/${project.slug}`,
     author: { "@id": ORG_ID },

@@ -1,6 +1,6 @@
 import { Ban } from "lucide-react";
 import { buildMetadata } from "@/lib/metadata";
-import type { Service } from "@/content/types";
+import { servicePrice } from "@/lib/services";
 import { getServices } from "@/lib/content";
 import { isEthiopianVisitor } from "@/lib/geo";
 import { PageHeader } from "@/components/layout/PageHeader";
@@ -8,27 +8,21 @@ import { Section } from "@/components/layout/Section";
 import { Container } from "@/components/layout/Container";
 import { ServiceShowcase } from "@/components/marketing/ServiceShowcase";
 import { JsonLd } from "@/components/seo/JsonLd";
-import { graph, serviceSchema } from "@/lib/jsonld";
+import { SITE } from "@/content/site";
+import {
+  graph,
+  serviceSchema,
+  itemListSchema,
+  breadcrumbSchema,
+  WEBSITE_ID,
+} from "@/lib/jsonld";
 
 export const metadata = buildMetadata({
   title: "Services",
   description:
-    "Website development, e-commerce stores, custom software, branding, mobile apps, and maintenance, what each service includes, who it's for, typical timelines, and honest starting prices.",
+    "Compare Doxa’s website, e-commerce, custom software, branding, mobile and maintenance services. Explore examples, timelines and starting prices.",
   path: "/services",
 });
-
-function priceText(service: Service, isEthiopia: boolean): string {
-  if (isEthiopia) {
-    return service.etStartingFrom === "custom"
-      ? "Pricing: Custom"
-      : `From ETB ${service.etStartingFrom.toLocaleString()}`;
-  }
-  // `billing`, not a comparison against the slug "maintenance": re-slugging
-  // that service, or adding a second retainer, used to silently price it as a
-  // one-off.
-  const suffix = service.billing === "monthly" ? "/mo" : "";
-  return `From $${service.startingFrom.amount.toLocaleString()}${suffix}`;
-}
 
 export default async function ServicesPage() {
   const [isEthiopia, services] = await Promise.all([
@@ -38,23 +32,23 @@ export default async function ServicesPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Services"
-        title="Everything we do, explained without jargon"
-        lead="Each service below covers what it is, who it's for, what you get, a realistic timeline, and an honest starting price."
+        title="Find the right service for your project"
+        lead="Compare starting prices and timelines, then explore a sample brief and the work we’ve delivered."
       />
 
-      <Section variant="surface" frame grid>
-        <div className="space-y-5 sm:space-y-0">
+      <Section
+        variant="surface"
+        className="pt-10 sm:pt-12 lg:pt-14"
+        frame
+        grid={false}
+      >
+        <div>
           {services.map((service, i) => (
-            // No Reveal wrapper: it introduces a transform, which creates a
-            // containing block and breaks the negative margins the panels use
-            // to tessellate.
             <ServiceShowcase
               key={service.slug}
               service={service}
-              price={priceText(service, isEthiopia)}
-              index={i}
-              total={services.length}
+              first={i === 0}
+              price={servicePrice(service, isEthiopia).label}
             />
           ))}
         </div>
@@ -67,7 +61,9 @@ export default async function ServicesPage() {
           <div className="flex gap-4 rounded-[1.6rem] border border-line bg-panel p-8">
             <Ban className="mt-1 size-6 shrink-0 text-brand" aria-hidden />
             <div>
-              <h2 className="text-lg font-bold text-ink">What we don&apos;t do</h2>
+              <h2 className="text-lg font-bold text-ink">
+                What we don&apos;t do
+              </h2>
               <p className="mt-2 text-ink-muted">
                 We focus on software and digital products. We don&apos;t offer
                 physical printing, event photography, or video production
@@ -78,7 +74,33 @@ export default async function ServicesPage() {
         </Container>
       </Section>
 
-      <JsonLd schema={graph(...services.map((s) => serviceSchema(s)))} />
+      <JsonLd
+        schema={graph(
+          {
+            "@type": "CollectionPage",
+            "@id": SITE.url + "/services#page",
+            url: SITE.url + "/services",
+            name: "Services",
+            isPartOf: { "@id": WEBSITE_ID },
+            mainEntity: { "@id": SITE.url + "/services#list" },
+          },
+          {
+            ...itemListSchema(
+              "Services",
+              services.map((s) => ({
+                name: s.name,
+                url: SITE.url + "/services/" + s.slug,
+              })),
+            ),
+            "@id": SITE.url + "/services#list",
+          },
+          breadcrumbSchema([
+            { name: "Home", path: "/" },
+            { name: "Services", path: "/services" },
+          ]),
+          ...services.map((s) => serviceSchema(s, isEthiopia)),
+        )}
+      />
     </>
   );
 }

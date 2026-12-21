@@ -8,6 +8,8 @@ interface BuildMetadataArgs {
   path?: string;
   /** Absolute or root-relative OG image URL. */
   ogImage?: string;
+  ogAlt?: string;
+  ogSize?: { width: number; height: number };
   noIndex?: boolean;
 }
 
@@ -29,10 +31,10 @@ interface BuildMetadataArgs {
  * `app/opengraph-image.tsx` reads its `alt` and `size` from here so the
  * declared dimensions and the rendered ones cannot drift.
  */
+export const SHARE_SIZE = { width: 1200, height: 630 };
 export const OG_IMAGE = {
   url: "/opengraph-image",
-  width: 1200,
-  height: 630,
+  ...SHARE_SIZE,
   alt: "Doxa Innovations, Affordable Software Outsourcing from Ethiopia",
 };
 
@@ -46,14 +48,17 @@ export function buildMetadata({
   description,
   path = "/",
   ogImage,
+  ogAlt,
+  ogSize,
   noIndex,
 }: BuildMetadataArgs = {}): Metadata {
   const canonical = path === "/" ? SITE.url : `${SITE.url}${path}`;
   const desc = description ?? SITE.description;
-  // A caller-supplied image carries no dimensions: a project cover is whatever
-  // shape it was uploaded at, and claiming 1200x630 for it would be a lie the
-  // scrapers act on.
-  const images = ogImage ? [{ url: ogImage }] : [OG_IMAGE];
+  // Uploaded project covers have no guaranteed size. Only our generated
+  // share cards supply dimensions.
+  const images = ogImage
+    ? [{ url: ogImage, alt: ogAlt ?? title, ...ogSize }]
+    : [OG_IMAGE];
 
   return {
     // Omit when not provided so the root layout's default title applies

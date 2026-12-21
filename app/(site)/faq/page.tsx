@@ -51,7 +51,6 @@ export default function FaqPage() {
   return (
     <>
       <PageHeader
-        eyebrow="FAQ"
         title="The honest answers, on video"
         lead="We filmed short answers to the questions every international client asks. Watch the ones that matter to you."
       />

@@ -12,7 +12,7 @@ import { stringList } from "./fields/stringList";
  *  - `slug` is the key `components/marketing/ServiceArt.tsx` looks up to pick a
  *    hand-drawn illustration. There are exactly six, one per slug. A seventh
  *    service would silently inherit the website drawing.
- *  - `slug` is also the `/services#…` anchor every footer and card link points
+ *  - `slug` is also the `/services/…` path every footer and card link points
  *    at, so changing one breaks live links.
  *  - `icon` is a lucide name resolved by `components/Icon.tsx`, which maps six
  *    of them. Anything else falls back to `Globe` with no warning.
@@ -40,7 +40,7 @@ export const Services: CollectionConfig = {
       unique: true,
       admin: {
         description:
-          "Fixed. It selects the illustration and is the /services#… anchor, so changing it breaks both.",
+          "Fixed. It selects the illustration and is the /services/… path, so changing it breaks both.",
       },
     },
     { name: "name", type: "text", required: true },
@@ -63,6 +63,14 @@ export const Services: CollectionConfig = {
     },
     stringList("deliverables", { label: "What you get" }),
     stringList("techStack", { label: "Tech stack" }),
+    {
+      name: "examples",
+      type: "relationship",
+      relationTo: "projects",
+      hasMany: true,
+      label: "Related work",
+      admin: { description: "Ordered case studies. Only published work appears on the site." },
+    },
     {
       name: "timeline",
       type: "text",

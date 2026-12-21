@@ -3,7 +3,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, FileText, Quote } from "lucide-react";
 import { buildMetadata } from "@/lib/metadata";
-import { getProjectBySlug, getSite } from "@/lib/content";
+import { relatedServices } from "@/lib/services";
+import { getProjectBySlug, getSite, getServices } from "@/lib/content";
 import { Container } from "@/components/layout/Container";
 import { Section } from "@/components/layout/Section";
 import { GridField, FrameMarks } from "@/components/visual/Decor";
@@ -39,8 +40,9 @@ export async function generateMetadata({ params }: { params: Params }) {
 
 export default async function ProjectPage({ params }: { params: Params }) {
   const { slug } = await params;
-  const [project, SITE] = await Promise.all([getProjectBySlug(slug), getSite()]);
+  const [project, SITE, services] = await Promise.all([getProjectBySlug(slug), getSite(), getServices()]);
   if (!project) notFound();
+  const related = relatedServices(project, services);
 
   return (
     <>
@@ -59,9 +61,7 @@ export default async function ProjectPage({ params }: { params: Params }) {
             {project.status === "in-development" && (
               <>
                 <span aria-hidden>·</span>
-                <Badge className="bg-pj-accent text-pj-white">
-                  In Development
-                </Badge>
+                <span>In Development</span>
               </>
             )}
           </div>
@@ -167,6 +167,16 @@ export default async function ProjectPage({ params }: { params: Params }) {
             </div>
 
             <aside className="space-y-6">
+              {related.length > 0 && <div>
+                <h2 className="text-sm font-semibold uppercase tracking-wide text-ink-muted">Related services</h2>
+                <ul className="mt-2">
+                  {related.map((s) => <li key={s.slug}>
+                    <Link className="inline-flex min-h-11 items-center gap-1.5 font-semibold text-brand underline-offset-4 hover:underline" href={`/services/${s.slug}`}>
+                      {s.name} <ArrowUpRight aria-hidden className="size-4" />
+                    </Link>
+                  </li>)}
+                </ul>
+              </div>}
               <div>
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-ink/50">
                   Tech Stack
@@ -249,13 +259,9 @@ export default async function ProjectPage({ params }: { params: Params }) {
         </div>
       </Section>
 
-      {/* The breadcrumb is here and nowhere else: this is the only route deep
-          enough for the trail to say anything Google would render under the
-          result. The labels have to match the visible navigation, so "Our
-          Work" is the nav's wording, not the URL segment. */}
       <JsonLd
         schema={graph(
-          creativeWorkSchema(project),
+          creativeWorkSchema(project, related),
           breadcrumbSchema([
             { name: "Home", path: "/" },
             { name: "Our Work", path: "/works" },

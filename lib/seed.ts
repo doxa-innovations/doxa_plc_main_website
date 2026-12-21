@@ -3,6 +3,7 @@ import type { Payload } from "payload";
 import { SITE } from "../content/site";
 import { TEAM } from "../content/team";
 import { PROJECTS } from "../content/projects";
+import { SERVICE_EXAMPLES } from "../content/service-examples";
 import { SERVICES } from "../content/services";
 import { DEV_TESTIMONIALS } from "../content/testimonials";
 import { PRICING_TIERS, ADD_ONS } from "../content/pricing";
@@ -272,6 +273,7 @@ export async function seedMissingContent(payload: Payload): Promise<SeedSummary>
   let skipped = 0;
   let failed = 0;
 
+  let projects: Map<string, number> | undefined;
   for (const record of seedRecords()) {
     if (await exists(payload, record)) {
       skipped++;
@@ -279,6 +281,23 @@ export async function seedMissingContent(payload: Payload): Promise<SeedSummary>
     }
 
     try {
+      // Empty databases run migrations before any projects exist. Only seed
+      // links for a new service, after the projects above have been created.
+      if (record.collection === "services") {
+        if (!projects) {
+          const { docs } = await payload.find({
+            collection: "projects",
+            where: { published: { equals: true } },
+            select: { slug: true },
+            depth: 0,
+            pagination: false,
+            limit: 0,
+          });
+          projects = new Map(docs.map((p) => [p.slug, p.id]));
+        }
+        record.data.examples = (SERVICE_EXAMPLES[record.matchValue] ?? [])
+          .flatMap((slug) => projects?.get(slug) ?? []);
+      }
       await payload.create({
         collection: record.collection,
         data: record.data,

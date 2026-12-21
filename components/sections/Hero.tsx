@@ -1,9 +1,6 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
-// Static config only: the founding year in the badge. Contact details are not
-// used here, so this does not need the CMS-backed config.
-import { SITE } from "@/content/site";
 
 import { Container } from "@/components/layout/Container";
 import {
@@ -12,7 +9,7 @@ import {
 } from "@/components/sections/HeroShowcase";
 import { GridField, FrameMarks, Hatch } from "@/components/visual/Decor";
 
-/** Stagger step for the entrance, in ms. Matches PageHeader's cadence. */
+/** Stagger step for the entrance, in ms. */
 const STEP = 80;
 
 const delay = (i: number) => ({ "--ph-delay": `${i * STEP}ms` }) as CSSProperties;
@@ -25,7 +22,7 @@ const delay = (i: number) => ({ "--ph-delay": `${i * STEP}ms` }) as CSSPropertie
  * stylistic one.
  *
  * Motion sets its `initial` variant as an inline style during server render,
- * so every element here — badge, headline, lead, buttons — shipped as
+ * so every element here — headline, lead, buttons — shipped as
  * `style="opacity:0"` and stayed invisible until React hydrated and the
  * animation ran. Chrome excludes `opacity: 0` elements from Largest
  * Contentful Paint outright, so the whole of the above-the-fold content was
@@ -38,9 +35,8 @@ const delay = (i: number) => ({ "--ph-delay": `${i * STEP}ms` }) as CSSPropertie
  *
  * Dropping motion also makes this a server component — no client bundle for
  * the hero, nothing to hydrate, and no `useReducedMotion()` branch that can
- * render differently on server and client. HeroShowcase stays a client
- * component and is rendered as a child, which does not pull this file into
- * the client bundle.
+ * render differently on server and client. The project fan is server-rendered
+ * too, with native touch scrolling on small screens.
  */
 export function Hero({
   showcase,
@@ -68,18 +64,9 @@ export function Hero({
 
       <Container className="relative pb-20 pt-32 sm:pt-36">
         <div className="mx-auto max-w-3xl text-center">
-          <p
-            style={delay(i++)}
-            className="ph-rise inline-flex items-center gap-1.5 rounded-full border border-line bg-panel px-2.5 py-1 text-[0.62rem] font-medium text-ink-muted backdrop-blur-sm sm:gap-2 sm:px-3.5 sm:py-1.5 sm:text-xs"
-          >
-            <span className="size-1 shrink-0 rounded-full bg-pj-secondary sm:size-1.5" />
-            Legally registered PLC · Est. {SITE.registration.foundingYear} ·
-            Bishoftu, Ethiopia
-          </p>
-
           <h1
             style={delay(i++)}
-            className="ph-rise mt-6 text-balance font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl lg:text-[4.2rem]"
+            className="ph-rise text-balance font-display text-[2.6rem] font-semibold leading-[1.02] tracking-[-0.035em] text-ink sm:text-6xl lg:text-[4.2rem]"
           >
             Great software,{" "}
             <span className="text-brand">built to last.</span>
@@ -123,11 +110,10 @@ export function Hero({
             style={delay(i++)}
             className="ph-rise mt-3 text-[0.66rem] text-ink-muted/80 sm:mt-4 sm:text-sm"
           >
-            Free discovery call · no upfront payment · you own everything.
+            Free discovery call · milestone payments · source code handover
           </p>
         </div>
 
-        {/* Auto-rotating deck: the dots under it jump to a card by hand */}
         <HeroShowcase projects={showcase} initialIndex={initialIndex} />
       </Container>
     </section>

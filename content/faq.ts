@@ -29,11 +29,11 @@ export const FAQS: FaqItem[] = [
   {
     question: "Can I see your legal registration?",
     answer:
-      "Yes. It's published on this website and we share it on the video call. Our Taxpayer ID (TIN) is 0093503857 and it is independently verifiable with the Ethiopian Revenue Authority.",
+      "Yes. Visit Legal & Trust to check our company details, or ask us to show our registration during the discovery call.",
   },
   {
     question: "What happens to my code at the end?",
     answer:
-      "You own it, 100%. All source code, design files, and assets transfer to you upon final payment. No exceptions.",
+      "On final payment you own the code, designs and assets we create for you. Third-party materials keep their own licences.",
   },
 ];

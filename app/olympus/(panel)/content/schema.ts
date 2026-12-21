@@ -120,6 +120,9 @@ export const schemas = {
       amountUsd: price,
       billing: z.enum(["project", "monthly"]),
       showInFooter: flag,
+      examples: z.array(z.number().int().positive())
+        .refine((ids) => new Set(ids).size === ids.length, "Choose each project once.")
+        .optional(),
     })
     .and(
       z.discriminatedUnion("etbMode", [
