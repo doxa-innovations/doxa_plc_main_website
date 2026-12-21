@@ -89,4 +89,22 @@ const nextConfig: NextConfig = {
 
 // Doxa Watch: keeps the collector out of the server bundle and turns on source maps (browser maps are moved
 // out of the public folder by `doxa-watch postbuild`). Payload's wrapper stays outermost.
-export default withPayload(withDoxaWatch(nextConfig));
+const config = withPayload(withDoxaWatch(nextConfig));
+
+// Payload adds critical client hints for its built-in admin theme. Olympus
+// has its own theme, and the public site chooses locally before paint.
+// Requiring the hint made Chromium re-request the entire first document.
+export default {
+  ...config,
+  async headers() {
+    const rules = (await config.headers?.()) ?? [];
+    return rules.flatMap((rule) => {
+      const headers = rule.headers.filter(
+        ({ key, value }) =>
+          value !== "Sec-CH-Prefers-Color-Scheme" ||
+          !["Critical-CH", "Accept-CH", "Vary"].includes(key),
+      );
+      return headers.length ? [{ ...rule, headers }] : [];
+    });
+  },
+} satisfies NextConfig;

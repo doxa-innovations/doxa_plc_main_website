@@ -15,14 +15,24 @@ export default async function ServicesEditorPage() {
   await requireUser();
 
   const payload = await getPayloadClient();
-  const services = await payload.find({
-    collection: "services",
-    sort: "order",
-    limit: 0,
-    pagination: false,
-    depth: 0,
-    overrideAccess: true,
-  });
+  const [services, projects] = await Promise.all([
+    payload.find({
+      collection: "services",
+      sort: "order",
+      limit: 0,
+      pagination: false,
+      depth: 0,
+      overrideAccess: true,
+    }),
+    payload.find({
+      collection: "projects",
+      sort: "order",
+      pagination: false,
+      depth: 0,
+      limit: 0,
+      select: { client: true, title: true, published: true, coverImage: true },
+    }),
+  ]);
 
-  return <ServicesEditor services={services.docs} />;
+  return <ServicesEditor services={services.docs} projects={projects.docs} />;
 }

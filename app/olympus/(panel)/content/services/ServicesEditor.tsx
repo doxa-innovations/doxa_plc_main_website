@@ -1,6 +1,7 @@
 "use client";
-import { useWatch } from "react-hook-form";
-import type { Service } from "@/payload-types";
+import { ArrowUp, ArrowDown, Check, Plus } from "lucide-react";
+import { useController, useWatch } from "react-hook-form";
+import type { Project, Service } from "@/payload-types";
 import { ServiceIcon } from "@/components/Icon";
 import { readStringList } from "@/collections/fields/stringList";
 import { CollectionView } from "../_components/CollectionView";
@@ -9,7 +10,9 @@ import { ListInput } from "../_components/ListInput";
 import { PillInput } from "../_components/PillInput";
 
 function amount(n?: number | null) {
-  return n == null || String(n) === "" ? "…" : Number(n).toLocaleString("en-US");
+  return n == null || String(n) === ""
+    ? "…"
+    : Number(n).toLocaleString("en-US");
 }
 
 function prices(s: Service) {
@@ -38,12 +41,120 @@ function ServicePrices() {
         ]}
       />
       {s.etbMode !== "custom" && (
-        <Field name="amountEtb" label="Starting price (ETB)" type="number" wide />
+        <Field
+          name="amountEtb"
+          label="Starting price (ETB)"
+          type="number"
+          wide
+        />
       )}
     </Section>
   );
 }
-function Preview() {
+type Work = Pick<
+  Project,
+  "id" | "client" | "title" | "published" | "coverImage"
+>;
+
+function projectIds(s?: Service | null) {
+  return (s?.examples ?? []).map((p) => (typeof p === "number" ? p : p.id));
+}
+
+function WorkPicker({ projects }: { projects: Work[] }) {
+  const { field, fieldState } = useController<{ examples: number[] }, "examples">({
+    name: "examples",
+  });
+  const ids = field.value;
+  const ordered = ids.flatMap((id) => projects.find((p) => p.id === id) ?? []);
+  const remaining = projects.filter((p) => !ids.includes(p.id));
+
+  function move(index: number, offset: number) {
+    const next = [...ids];
+    next.splice(index + offset, 0, ...next.splice(index, 1));
+    field.onChange(next);
+  }
+
+  return (
+    <Section
+      title="Related work"
+      hint="Choose case studies in display order. The first published project leads the page. Each project links back to this service."
+    >
+      <div className="o-wide grid gap-2">
+        {fieldState.error && (
+          <p className="o-error" role="alert">
+            {fieldState.error.message}
+          </p>
+        )}
+        {!projects.length && <p>Add your first project in Works.</p>}
+        {[...ordered, ...remaining].map((project, i) => {
+          const selected = ids.includes(project.id);
+          return (
+            <div key={project.id} className="flex items-center gap-1">
+              <button
+                type="button"
+                ref={i === 0 ? field.ref : undefined}
+                aria-pressed={selected}
+                className="flex min-h-14 flex-1 min-w-0 items-center gap-3 rounded-xl border border-line p-2 text-left hover:border-brand aria-pressed:border-brand aria-pressed:bg-pj-primary/10"
+                onClick={() =>
+                  field.onChange(
+                    selected
+                      ? ids.filter((id) => id !== project.id)
+                      : [...ids, project.id],
+                  )
+                }
+              >
+                <img
+                  src={project.coverImage}
+                  alt=""
+                  loading="lazy"
+                  className="hidden h-10 w-16 rounded-md object-cover sm:block"
+                />
+                <span className="min-w-0 flex-1">
+                  <strong className="block text-sm">
+                    {selected && i + 1 + ". "}
+                    {project.client}
+                  </strong>
+                  <span className="o-hint">
+                    {project.published ? project.title : "Hidden from the site"}
+                  </span>
+                </span>
+                {selected ? (
+                  <Check className="size-4 shrink-0 text-brand" aria-hidden />
+                ) : (
+                  <Plus className="size-4 shrink-0" aria-hidden />
+                )}
+              </button>
+              {selected && (
+                <>
+                  <button
+                    type="button"
+                    className="o-icon min-h-11 min-w-11"
+                    aria-label={"Move " + project.client + " up"}
+                    disabled={i === 0}
+                    onClick={() => move(i, -1)}
+                  >
+                    <ArrowUp aria-hidden />
+                  </button>
+                  <button
+                    type="button"
+                    className="o-icon min-h-11 min-w-11"
+                    aria-label={"Move " + project.client + " down"}
+                    disabled={i === ordered.length - 1}
+                    onClick={() => move(i, 1)}
+                  >
+                    <ArrowDown aria-hidden />
+                  </button>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
+function Preview({ projects }: { projects: Work[] }) {
   const s = useWatch() as Service;
   return (
     <>
@@ -63,15 +174,39 @@ function Preview() {
       <p>{readStringList(s.techStack).join(", ")}</p>
       <h3>{prices(s)}</h3>
       <p>
-        {s.timeline} · {s.showInFooter ? "Listed in footer" : "Hidden from footer"}
+        {s.timeline} ·{" "}
+        {s.showInFooter ? "Listed in footer" : "Hidden from footer"}
       </p>
-      <a className="o-text" href={`/services#${s.slug}`} target="_blank" rel="noopener">
-        /services#{s.slug}
+      <h3>Related work</h3>
+      <ol>
+        {projectIds(s).map((id) => {
+          const work = projects.find((p) => p.id === id);
+          return work ? (
+            <li key={id}>
+              {work.client}
+              {!work.published && " (hidden)"}
+            </li>
+          ) : null;
+        })}
+      </ol>
+      <a
+        className="o-text"
+        href={`/services/${s.slug}`}
+        target="_blank"
+        rel="noopener"
+      >
+        /services/{s.slug}
       </a>
     </>
   );
 }
-export function ServicesEditor({ services }: { services: Service[] }) {
+export function ServicesEditor({
+  services,
+  projects,
+}: {
+  services: Service[];
+  projects: Work[];
+}) {
   return (
     <CollectionView
       title="Services"
@@ -99,6 +234,7 @@ export function ServicesEditor({ services }: { services: Service[] }) {
         defaults: {
           ...s,
           showInFooter: !!s?.showInFooter,
+          examples: projectIds(s),
           techStack: s?.techStack ?? [],
           deliverables: s?.deliverables ?? [],
         },
@@ -107,9 +243,13 @@ export function ServicesEditor({ services }: { services: Service[] }) {
             key: "details",
             label: "Details",
             content: (
-              <Section title="Service details" hint={`/services#${s?.slug}`}>
+              <Section title="Service details" hint={`/services/${s?.slug}`}>
                 <Field name="name" label="Name" />
-                <Field name="timeline" label="Timeline" placeholder="3 to 6 weeks…" />
+                <Field
+                  name="timeline"
+                  label="Timeline"
+                  placeholder="3 to 6 weeks…"
+                />
                 <Field name="summary" label="Summary" rows={2} />
                 <Field name="description" label="Description" rows={4} />
                 <Field name="forWhom" label="Best for" rows={2} />
@@ -127,9 +267,14 @@ export function ServicesEditor({ services }: { services: Service[] }) {
               </Section>
             ),
           },
+          {
+            key: "work",
+            label: "Related work",
+            content: <WorkPicker projects={projects} />,
+          },
           { key: "pricing", label: "Pricing", content: <ServicePrices /> },
         ],
-        preview: <Preview />,
+        preview: <Preview projects={projects} />,
       })}
     />
   );

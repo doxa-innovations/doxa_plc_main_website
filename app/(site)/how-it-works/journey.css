@@ -1,0 +1,148 @@
+/* The shared rounded outline encloses both the currency and the number. */
+#project-example:focus-visible {
+  outline: none;
+}
+.journey {
+  display: grid;
+  position: relative;
+  align-items: start;
+}
+.journey-rail {
+  position: sticky;
+  z-index: 2;
+  top: 5rem;
+  margin-bottom: 1.5rem;
+  pointer-events: none;
+}
+.journey-nav {
+  pointer-events: auto;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 2px;
+  border-radius: 2rem;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 8px 24px -14px rgb(45 19 76 / 25%);
+  padding: 4px;
+}
+/* The sticky rail already clears the header. The larger global link margin
+   can scroll it on focus and interrupt a jump to a different stage. */
+.site-light .journey-nav a[href] {
+  scroll-margin-top: 5rem;
+}
+.journey-nav a[aria-current] {
+  background: var(--brand);
+  color: var(--surface);
+}
+.journey-chapter {
+  display: grid;
+  /* Keep the previous chapter link above the gap between the two sticky bars. */
+  padding-bottom: 5rem;
+}
+.journey-photo,
+.journey-copy {
+  min-width: 0;
+}
+.journey-copy {
+  padding-top: 1.5rem;
+}
+@media (width >= 64rem) and (height >= 38rem) and (scripting: enabled) {
+  .journey {
+    grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+    grid-template-rows: repeat(6, auto);
+    column-gap: 5rem;
+    --rail-top: max(6.5rem, calc(50svh - 13rem));
+  }
+  .journey-rail,
+  .journey-photo {
+    grid-area: 1 / 1 / -1 / 2;
+    position: sticky;
+    align-self: start;
+    top: var(--rail-top);
+  }
+  .journey-rail {
+    margin-bottom: 0;
+  }
+  /* Both sticky boxes must stop together when the last chapter scrolls out. */
+  .journey-rail::after {
+    content: "";
+    display: block;
+    margin-top: 1.25rem;
+    aspect-ratio: 4/3;
+  }
+  .journey-nav {
+    background: var(--panel);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .journey-photo {
+    top: calc(var(--rail-top) + 4.5rem);
+    margin-top: 4.5rem;
+    opacity: 0;
+    transform: translateY(12px) scale(0.982);
+    transition:
+      opacity 0.32s ease,
+      transform 0.45s cubic-bezier(0.2, 0.75, 0.25, 1);
+    pointer-events: none;
+  }
+  .journey-photo[data-current="true"] {
+    opacity: 1;
+    transform: none;
+  }
+  .journey-chapter {
+    display: contents;
+  }
+  .site-light .journey-copy[id] {
+    grid-column: 2;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    padding-block: 2rem;
+    /* One stage below the navbar. Allow long text to extend naturally. */
+    min-height: calc(100svh - 5.25rem);
+    scroll-margin-top: 5.25rem;
+    border-top: 1px solid var(--line);
+  }
+  .site-light .journey-chapter:nth-child(2) .journey-copy[id] {
+    border: 0;
+    display: block;
+    padding-top: 0;
+  }
+  /* Align the first chapter with the photo both below the introduction
+     and after the stage has settled below the navbar. */
+  .journey-chapter:nth-child(2) .journey-content {
+    position: sticky;
+    top: var(--rail-top);
+  }
+}
+@media (width < 64rem), (height < 38rem), (scripting: none) {
+  .journey {
+    container-type: inline-size;
+    --photo-height: 75cqw;
+    --photo-limit: max(12rem, 48svh);
+  }
+  @media (40rem <= width < 64rem) {
+    .journey {
+      --photo-height: 62.5cqw;
+    }
+  }
+  .journey-photo > div {
+    max-height: var(--photo-limit);
+  }
+  /* An anchor jump should include the photo above the text and clear both
+     the site header and the six stage buttons. */
+  .site-light .journey-copy[id] {
+    scroll-margin-top: calc(
+      9.5rem + min(var(--photo-height), var(--photo-limit))
+    );
+  }
+  .journey-nav {
+    background: var(--background);
+  }
+}
+@media (scripting: none) {
+  .journey-rail {
+    display: none;
+  }
+}

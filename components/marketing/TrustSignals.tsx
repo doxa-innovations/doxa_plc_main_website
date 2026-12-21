@@ -60,7 +60,7 @@ export async function TrustSignals() {
             <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-lg border border-line bg-pj-primary/15 text-brand">
               <f.icon className="size-4.5" strokeWidth={1.5} aria-hidden />
             </span>
-            <dl>
+            <dl className="min-w-0 [overflow-wrap:anywhere]">
               <dt className="text-sm font-semibold text-ink">{f.label}</dt>
               <dd className="text-sm text-ink-muted">
                 {f.href ? (

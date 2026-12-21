@@ -153,6 +153,7 @@ export interface User {
   resetPasswordExpiration?: string | null;
   salt?: string | null;
   hash?: string | null;
+  resetPasswordRequestedAt?: string | null;
   loginAttempts?: number | null;
   lockUntil?: string | null;
   sessions?:
@@ -433,7 +434,7 @@ export interface Project {
 export interface Service {
   id: number;
   /**
-   * Fixed. It selects the illustration and is the /services#… anchor, so changing it breaks both.
+   * Fixed. It selects the illustration and is the /services/… path, so changing it breaks both.
    */
   slug: string;
   name: string;
@@ -456,6 +457,10 @@ export interface Service {
         id?: string | null;
       }[]
     | null;
+  /**
+   * Ordered case studies. Only published work appears on the site.
+   */
+  examples?: (number | Project)[] | null;
   /**
    * e.g. "3 to 6 weeks"
    */
@@ -704,6 +709,7 @@ export interface UsersSelect<T extends boolean = true> {
   resetPasswordExpiration?: T;
   salt?: T;
   hash?: T;
+  resetPasswordRequestedAt?: T;
   loginAttempts?: T;
   lockUntil?: T;
   sessions?:
@@ -931,6 +937,7 @@ export interface ServicesSelect<T extends boolean = true> {
         value?: T;
         id?: T;
       };
+  examples?: T;
   timeline?: T;
   amountUsd?: T;
   etbMode?: T;

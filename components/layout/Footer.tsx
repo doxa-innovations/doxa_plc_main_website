@@ -19,7 +19,7 @@ function FooterColumn({
 }) {
   return (
     <div>
-      <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-brand">
+      <h3 className="text-xs font-semibold uppercase tracking-[0.16em] text-ink">
         {title}
       </h3>
       {/* Mobile: links flow as a centered wrapping row; vertical list from md up. */}
@@ -28,7 +28,7 @@ function FooterColumn({
           <li key={link.href}>
             <Link
               href={link.href}
-              className="text-sm text-ink-muted transition-colors hover:text-ink"
+              className="inline-flex min-h-11 items-center text-sm text-ink-muted transition-colors hover:text-ink md:min-h-6"
             >
               {link.label}
             </Link>
@@ -61,8 +61,8 @@ export async function Footer() {
    * stale, not blank.
    */
   const serviceLinks = services.filter((s) => s.showInFooter);
-  const footerServices = serviceLinks.length
-    ? serviceLinks.map((s) => ({ label: s.name, href: `/services#${s.slug}` }))
+  const footerServices = services.length
+    ? serviceLinks.map((s) => ({ label: s.name, href: `/services/${s.slug}` }))
     : SITE.footerNav.services;
   const whatsappUrl = `https://wa.me/${SITE.whatsapp.replace(/\D/g, "")}`;
 
@@ -107,7 +107,7 @@ export async function Footer() {
               <li>
                 <a
                   href={`mailto:${SITE.email}`}
-                  className="inline-flex items-center gap-2 hover:text-ink"
+                  className="inline-flex min-h-11 items-center gap-2 hover:text-ink md:min-h-6"
                 >
                   <Mail className="size-4 text-brand" strokeWidth={1.5} />
                   {SITE.email}
@@ -118,7 +118,7 @@ export async function Footer() {
                   href={whatsappUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 hover:text-ink"
+                  className="inline-flex min-h-11 items-center gap-2 hover:text-ink md:min-h-6"
                 >
                   <MessageCircle
                     className="size-4 text-brand"
@@ -130,7 +130,7 @@ export async function Footer() {
               <li>
                 <a
                   href={`tel:${SITE.phone2.replace(/\s/g, "")}`}
-                  className="inline-flex items-center gap-2 hover:text-ink"
+                  className="inline-flex min-h-11 items-center gap-2 hover:text-ink md:min-h-6"
                 >
                   <Phone className="size-4 text-brand" strokeWidth={1.5} />
                   {SITE.phone2}
@@ -141,7 +141,7 @@ export async function Footer() {
                   href={SITE.mapUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-start gap-2 hover:text-ink"
+                  className="inline-flex min-h-11 items-center gap-2 hover:text-ink md:min-h-6"
                 >
                   <MapPin
                     className="mt-0.5 size-4 shrink-0 text-brand"
@@ -161,14 +161,14 @@ export async function Footer() {
             // Withdrawing consent must be as easy as granting it, so this
             // lives permanently in the footer rather than inside the policy.
             extra={
-              <CookieSettingsLink className="text-sm text-ink-muted transition-colors hover:text-ink" />
+              <CookieSettingsLink className="inline-flex min-h-11 items-center text-sm text-ink-muted transition-colors hover:text-ink md:min-h-6" />
             }
           />
         </div>
 
         {/* Registration + copyright, with the light/dark switch beside it */}
         <div className="flex flex-col items-center gap-5 border-t border-line py-8 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col gap-2 text-center text-xs text-ink-muted/80 md:text-left">
+          <div className="flex flex-col gap-2 text-center text-xs text-ink-muted md:text-left">
             <p>
               {SITE.legalName}
               {!isEthiopia &&

@@ -35,7 +35,6 @@ export default async function WorksPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Portfolio"
         title="Work you can verify, not just view"
         lead="Every project is a production system with a live link. Open them, see the work for yourself."
       />

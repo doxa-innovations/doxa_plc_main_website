@@ -1,4 +1,4 @@
-import Image from "next/image";
+import { getImageProps } from "next/image";
 import { Container } from "@/components/layout/Container";
 
 const CDN = "https://cdn.doxaplc.com/doxa-public";
@@ -39,7 +39,23 @@ const LOGOS = [
 
 /** Auto-scrolling wall of real client logos; pauses on hover, motion-safe. */
 export function ClientLogos() {
-  const track = [...LOGOS, ...LOGOS];
+  // Static images need no client state. Keep Next's responsive sources and
+  // native lazy loading, including on the second copy of the scrolling strip.
+  const images = LOGOS.map(
+    ({ src, alt, vector }) =>
+      getImageProps({
+        src,
+        alt,
+        width: LOGO_W,
+        height: LOGO_H,
+        sizes: `${LOGO_W}px`,
+        unoptimized: vector,
+        loading: "lazy",
+        fetchPriority: "low",
+        className: "h-9 w-auto max-w-[160px] object-contain",
+      }).props,
+  );
+  const track = [...images, ...images];
   return (
     <section className="border-y border-line bg-deep py-12">
       <Container>
@@ -49,30 +65,12 @@ export function ClientLogos() {
         <div className="group relative mt-8 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
           <ul className="flex w-max animate-marquee items-center gap-16 group-hover:[animation-play-state:paused] motion-reduce:animate-none">
             {track.map((logo, i) => (
-              <li key={`${logo.alt}-${i}`} className="flex h-12 shrink-0 items-center">
-                {logo.vector ? (
-                  <img
-                    src={logo.src}
-                    alt={logo.alt}
-                    className="h-9 w-auto max-w-[160px] object-contain"
-                    loading="lazy"
-                  />
-                ) : (
-                  // width/height set the aspect box next/image needs; the
-                  // classes still drive layout, so a mark with a different
-                  // ratio is letterboxed by object-contain rather than
-                  // stretched. `sizes` keeps the requested variant at the
-                  // size it is actually drawn.
-                  <Image
-                    src={logo.src}
-                    alt={logo.alt}
-                    width={LOGO_W}
-                    height={LOGO_H}
-                    sizes={`${LOGO_W}px`}
-                    className="h-9 w-auto max-w-[160px] object-contain"
-                    loading="lazy"
-                  />
-                )}
+              <li
+                key={`${logo.alt}-${i}`}
+                aria-hidden={i >= images.length}
+                className="flex h-12 shrink-0 items-center"
+              >
+                <img {...logo} alt={logo.alt} />
               </li>
             ))}
           </ul>

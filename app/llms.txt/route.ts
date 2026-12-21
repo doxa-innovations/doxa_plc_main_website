@@ -1,4 +1,5 @@
 import { getProjects, getServices, getSite, longLocation } from "@/lib/content";
+import { relatedWork, servicePrice } from "@/lib/services";
 import { isEthiopianVisitor } from "@/lib/geo";
 
 /**
@@ -20,11 +21,6 @@ import { isEthiopianVisitor } from "@/lib/geo";
  * database would then be served empty forever.
  */
 export const dynamic = "force-dynamic";
-
-/** "$1,200" — the same shape the pricing pages use. */
-function usd(amount: number): string {
-  return `$${amount.toLocaleString("en-US")}`;
-}
 
 export async function GET() {
   // headers() before the Payload connection opens. See lib/auth.ts and the
@@ -86,18 +82,20 @@ export async function GET() {
     lines.push("## Services");
     lines.push("");
     for (const service of services) {
-      const price =
-        service.billing === "monthly"
-          ? `From ${usd(service.startingFrom.amount)}/month`
-          : `From ${usd(service.startingFrom.amount)}`;
+      const price = servicePrice(service, isEthiopia).label;
+      const work = relatedWork(service, projects);
       // `timeline` is either a duration ("3 to 6 weeks") or a phrase
       // ("Defined per project"). Lowercased so it reads as a clause either
       // way, and with no "typically" in front, which only fits the durations.
       const timeline =
         service.timeline.charAt(0).toLowerCase() + service.timeline.slice(1);
       lines.push(
-        `- [${service.name}](${url(`/services#${service.slug}`)}): ${service.summary} ${price}, ${timeline}.`,
+        `- [${service.name}](${url(`/services/${service.slug}`)}): ${service.summary} ${price}, ${timeline}.`,
       );
+      if (work.length) {
+        const examples = work.map((p) => `[${p.client}](${url("/works/" + p.slug)})`);
+        lines.push(`  - Examples include ${examples.join(", ")}.`);
+      }
     }
     lines.push("");
   }
@@ -122,7 +120,7 @@ export async function GET() {
   lines.push(`- WhatsApp: https://wa.me/${site.whatsapp.replace(/\D/g, "")}`);
   lines.push(`- Enquiry form: ${url("/contact")}`);
   lines.push(
-    `- First step is a free 30-minute discovery call. There is no upfront payment, and the client owns all the work.`,
+    `- The first step is a free 30-minute discovery call. The usual project payments are 30% at signing, 40% at the working preview and 30% at handover. The signed agreement sets ownership and payment terms.`,
   );
   lines.push("");
 

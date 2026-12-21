@@ -61,7 +61,7 @@ export const SITE: SiteConfig = {
     "https://drive.google.com/drive/folders/1WALKyIAHouHf-zCgn-XEBwLFO6Ff_t0c?usp=sharing",
   mapUrl: "https://maps.app.goo.gl/rrwe2i8Y6Q7BHKacA",
   mapEmbedUrl:
-    "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d409.2007424607873!2d38.964116035473445!3d8.750459859189782!2m3!1f46.12500000000005!2f13.585591140307123!3f0!3m2!1i1024!2i768!4f35!3m3!1m2!1s0x164b73f8e215f665%3A0xa504912407f9384f!2sDoxa%20Innovations%20Software%20Development%20PLC!5e1!3m2!1sen!2set!4v1782733194866!5m2!1sen!2set",
+    "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d818.4014849215746!2d38.964116035473445!3d8.750459859189782!2m3!1f46.12500000000005!2f13.585591140307123!3f0!3m2!1i1024!2i768!4f35!3m3!1m2!1s0x164b73f8e215f665%3A0xa504912407f9384f!2sDoxa%20Innovations%20Software%20Development%20PLC!5e0!3m2!1sen!2set!4v1782733194866!5m2!1sen!2set",
   mainNav: [
     { label: "Home", href: "/" },
     { label: "Services", href: "/services" },
@@ -91,11 +91,11 @@ export const SITE: SiteConfig = {
      * Keep it in step with the seeded services, or an outage swaps the labels.
      */
     services: [
-      { label: "Website Development", href: "/services#website-development" },
-      { label: "E-Commerce", href: "/services#e-commerce" },
-      { label: "Custom Software", href: "/services#custom-software" },
-      { label: "Branding & Identity", href: "/services#branding" },
-      { label: "Mobile Applications", href: "/services#mobile" },
+      { label: "Website Development", href: "/services/website-development" },
+      { label: "E-Commerce", href: "/services/e-commerce" },
+      { label: "Custom Software", href: "/services/custom-software" },
+      { label: "Branding & Identity", href: "/services/branding" },
+      { label: "Mobile Applications", href: "/services/mobile" },
     ],
     company: [
       { label: "About", href: "/about" },

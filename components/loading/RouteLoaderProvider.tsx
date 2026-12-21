@@ -17,24 +17,7 @@ import { LoadingScreen, type LoaderState } from "./LoadingScreen";
  * commits almost instantly, and a curtain that flashes for 80ms reads as a
  * glitch rather than a transition.
  */
-const NAV_MIN_HOLD_MS = 2000;
-
-/**
- * The floor for the BOOT curtain, and nothing more.
- *
- * This used to share NAV_MIN_HOLD_MS, which meant every first paint sat
- * behind the curtain until 2s after navigation start no matter how fast the
- * page actually arrived. It was the single largest performance cost on the
- * site: first contentful paint and largest contentful paint landed at the
- * same timestamp — the moment the curtain lifted — so Lighthouse measured the
- * timer, not the page. Speed Index followed it up to 2.3s.
- *
- * The boot curtain now lifts when the page is genuinely ready. This effect
- * runs on mount, i.e. once React has hydrated and the page is interactive,
- * so "ready" is simply "we got here". The floor only exists so a very fast
- * hydration does not show a 40ms flash of curtain.
- */
-const BOOT_MIN_HOLD_MS = 250;
+const NAV_MIN_HOLD_MS = 260;
 
 /** Backstop, so an abandoned navigation can never strand the curtain. */
 const FAILSAFE_MS = 8000;
@@ -71,8 +54,8 @@ export function useRouteLoader() {
  * never calls preventDefault(), so next/link still owns prefetching, scroll
  * restoration and history. The curtain lifts when usePathname() reports the
  * new route has committed AND the minimum hold has elapsed — whichever is
- * later. That second condition is what makes it a real gate: every public
- * route here is static and prefetched, so commit is usually near-instant,
+ * later. That second condition is what makes it a real gate: on a
+ * prefetched route the commit can be near-instant,
  * but a cold cache or slow network holds the curtain for as long as it takes.
  *
  * Back/forward deliberately does NOT trigger it (only clicks call start()).
@@ -83,10 +66,10 @@ export function RouteLoaderProvider({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
-  const [state, setState] = useState<LoaderState>("boot");
+  const [state, setState] = useState<LoaderState>("idle");
 
   const barRef = useRef<HTMLDivElement | null>(null);
-  const stateRef = useRef<LoaderState>("boot");
+  const stateRef = useRef<LoaderState>("idle");
   const prevPath = useRef(pathname);
   const startedAt = useRef(0);
   const target = useRef(PENDING_CEILING);
@@ -122,18 +105,6 @@ export function RouteLoaderProvider({
     );
   }, [clearTimers, transition]);
 
-  // Boot curtain. Reaching this effect means React has hydrated and the page
-  // is interactive, so the curtain has already done its job and comes down.
-  // `performance.now()` is milliseconds since navigation start, so on any
-  // real-world load the floor has long since passed and `remaining` is 0 —
-  // the curtain lifts on the same frame rather than waiting out a timer.
-  useEffect(() => {
-    target.current = 1;
-    const remaining = Math.max(0, BOOT_MIN_HOLD_MS - performance.now());
-    const timer = setTimeout(() => transition("idle"), remaining);
-    return () => clearTimeout(timer);
-  }, [transition]);
-
   // Commit signal. usePathname() updates in the same commit that renders the
   // new page, so reaching here means the destination is genuinely on screen.
   useEffect(() => {
@@ -167,7 +138,7 @@ export function RouteLoaderProvider({
       const k = 1 - Math.exp(-dt / BAR_TAU_MS);
       value.current += (target.current - value.current) * k;
       if (barRef.current) {
-        barRef.current.style.width = `${(value.current * 100).toFixed(2)}%`;
+        barRef.current.style.transform = `scaleX(${value.current})`;
       }
       frame = requestAnimationFrame(tick);
     };
@@ -229,10 +200,7 @@ export function RouteLoaderProvider({
         return;
       }
       // In-page #hash links and links to the page you're already on.
-      if (
-        url.pathname === window.location.pathname &&
-        url.search === window.location.search
-      ) {
+      if (url.pathname === window.location.pathname) {
         return;
       }
 
@@ -245,12 +213,7 @@ export function RouteLoaderProvider({
 
   return (
     <RouteLoaderContext.Provider value={{ start }}>
-      {/* Rendered BEFORE children on purpose. Next streams the HTML, so markup
-          placed after the page body arrives tens of kilobytes later — the
-          browser paints the page, then drops the curtain over it, which is
-          exactly backwards. Emitting it first puts it in the opening bytes of
-          the stream. It is `position: fixed` at z-[90], so DOM order changes
-          nothing about layout or stacking. */}
+      {/* Let the server HTML paint immediately on first load. */}
       <LoadingScreen state={state} barRef={barRef} />
       {children}
     </RouteLoaderContext.Provider>

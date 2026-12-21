@@ -31,16 +31,12 @@ export default function ThankYouPage() {
           className="pointer-events-none absolute -top-32 left-1/2 size-[44rem] -translate-x-1/2 rounded-full bg-pj-primary/20 blur-[130px]"
         />
         <Container className="relative max-w-3xl text-center">
-          <p className="inline-flex items-center gap-2 rounded-full border border-line bg-panel px-3.5 py-1.5 text-xs font-medium text-brand">
-            <span className="size-1.5 rounded-full bg-pj-secondary" />
-            Message received
-          </p>
-          <h1 className="mt-6 text-balance font-display text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">
+          <h1 className="text-balance font-display text-4xl font-semibold tracking-[-0.03em] text-ink sm:text-5xl">
             Thank you for reaching out.
           </h1>
           <p className="mx-auto mt-5 max-w-xl text-pretty text-lg text-ink-muted">
-            We&apos;re glad you did. A real person on our team will read your
-            message and reply within 24 hours on business days.
+            We’ve received your message. A member of our team will reply
+            within 24 hours on business days.
           </p>
         </Container>
       </section>

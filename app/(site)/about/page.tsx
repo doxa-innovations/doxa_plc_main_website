@@ -56,7 +56,6 @@ export default async function AboutPage() {
   return (
     <>
       <PageHeader
-        eyebrow="About"
         title="A software company you can actually get to know"
         lead="Where we are, what drives us, and why we can deliver enterprise-grade work at prices that make sense for your budget."
       />

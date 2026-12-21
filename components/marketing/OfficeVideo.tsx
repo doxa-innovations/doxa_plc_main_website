@@ -23,7 +23,7 @@ function fmt(t: number) {
 }
 
 const ctrlBtn =
-  "grid size-9 place-items-center rounded-full border border-line bg-panel-strong text-ink transition-colors hover:border-pj-secondary/50 hover:bg-pj-secondary/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary";
+  "grid size-11 shrink-0 place-items-center rounded-full border border-line bg-panel-strong text-ink transition-colors hover:border-pj-secondary/50 hover:bg-pj-secondary/20 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary";
 
 /**
  * Branded, fully custom player for the walkthrough clips.
@@ -66,6 +66,9 @@ export function OfficeVideo({
     activated,
     playing,
     muted,
+    quality,
+    error,
+    ready,
     current,
     duration,
     activate,
@@ -81,7 +84,8 @@ export function OfficeVideo({
 
   // Float once the player has been started, the user hasn't dismissed it, and
   // the inline anchor has mostly scrolled off screen.
-  const floating = activated && !dismissed && ratio < 0.25;
+  const floating =
+    ready && !error && !dismissed && !isFullscreen && ratio < 0.25;
 
   // NO fallback to YouTube's own thumbnail (i.ytimg.com/vi/<id>/...), even
   // though it would look better than the panel below. That URL is a request to
@@ -123,13 +127,32 @@ export function OfficeVideo({
   }, []);
 
   const returnToSection = useCallback(() => {
-    anchorRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    anchorRef.current?.scrollIntoView({ behavior: "auto", block: "center" });
   }, []);
 
   const dismiss = useCallback(() => {
     if (playing) toggle();
     setDismissed(true);
   }, [playing, toggle]);
+
+  if (error) {
+    return (
+      <div
+        role="status"
+        className="grid aspect-video place-content-center gap-3 rounded-2xl border border-line bg-panel p-5 text-center"
+      >
+        <p>We couldn’t load the video here.</p>
+        <a
+          href={`https://www.youtube.com/watch?v=${videoId}`}
+          className="inline-flex min-h-11 items-center justify-center font-semibold text-brand underline underline-offset-4"
+          target="_blank"
+          rel="noreferrer"
+        >
+          Watch on YouTube
+        </a>
+      </div>
+    );
+  }
 
   return (
     <div ref={anchorRef} className="relative aspect-video w-full">
@@ -141,7 +164,7 @@ export function OfficeVideo({
               <Play className="size-5 translate-x-0.5" aria-hidden />
             </span>
             <p className="text-sm font-medium text-ink">
-              Playing in the corner
+              {playing ? "Playing in the corner" : "Paused in the corner"}
             </p>
             <button
               type="button"
@@ -161,11 +184,11 @@ export function OfficeVideo({
           // the dark tokens on the light site instead of washing the video white.
           "dark group overflow-hidden bg-deep shadow-[0_40px_90px_-50px_rgba(124,60,180,0.8)]",
           floating
-            // The consent banner publishes its height as --consent-banner-h
-            // while it is open, so the dock lifts above it instead of hiding
-            // underneath. The variable is absent otherwise and the fallback
-            // gives the normal 1rem inset.
-            ? "fixed bottom-[calc(1rem+var(--consent-banner-h,0px))] right-4 z-[60] aspect-video w-[22rem] max-w-[85vw] animate-[mini-pop_0.28s_cubic-bezier(0.16,1,0.3,1)] rounded-2xl border border-pj-secondary/40 ring-1 ring-pj-secondary/25 transition-[bottom] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]"
+            ? // The consent banner publishes its height as --consent-banner-h
+              // while it is open, so the dock lifts above it instead of hiding
+              // underneath. The variable is absent otherwise and the fallback
+              // gives the normal 1rem inset.
+              "fixed bottom-[calc(1rem+var(--consent-banner-h,0px))] right-4 z-[60] aspect-video w-[22rem] max-w-[calc(100vw-2rem)] animate-[mini-pop_0.28s_cubic-bezier(0.16,1,0.3,1)] rounded-2xl border border-pj-secondary/40 ring-1 ring-pj-secondary/25"
             : "absolute inset-0 rounded-[1.4rem] border border-line",
         )}
       >
@@ -199,7 +222,7 @@ export function OfficeVideo({
             what keeps the player ours: every click lands on our own controls
             above instead of YouTube's click-through to their watch page. */}
         <div className="pointer-events-none absolute inset-0">
-          <div ref={containerRef} />
+          <div className="size-full" ref={containerRef} />
         </div>
 
         {/* Whole-stage click target, so clicking the picture toggles playback
@@ -219,7 +242,7 @@ export function OfficeVideo({
                 : `Play ${title}`
           }
           className={cn(
-            "absolute inset-0 grid place-items-center transition-colors focus-visible:outline-none",
+            "absolute inset-0 grid place-items-center transition-colors focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-pj-secondary",
             playing ? "bg-transparent" : "bg-deep/30 hover:bg-deep/20",
           )}
         >
@@ -231,7 +254,10 @@ export function OfficeVideo({
               )}
             >
               <Play
-                className={cn("translate-x-0.5", floating ? "size-5" : "size-7 sm:size-9")}
+                className={cn(
+                  "translate-x-0.5",
+                  floating ? "size-5" : "size-7 sm:size-9",
+                )}
                 fill="currentColor"
                 aria-hidden
               />
@@ -246,7 +272,7 @@ export function OfficeVideo({
               type="button"
               onClick={returnToSection}
               aria-label="Expand back to the page"
-              className="grid size-7 place-items-center rounded-full bg-deep/70 text-ink backdrop-blur-sm transition-colors hover:bg-deep/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary"
+              className="grid size-11 place-items-center rounded-full bg-deep/70 text-ink backdrop-blur-sm transition-colors hover:bg-deep/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary"
             >
               <Maximize className="size-3.5" aria-hidden />
             </button>
@@ -254,7 +280,7 @@ export function OfficeVideo({
               type="button"
               onClick={dismiss}
               aria-label="Close mini player"
-              className="grid size-7 place-items-center rounded-full bg-deep/70 text-ink backdrop-blur-sm transition-colors hover:bg-deep/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary"
+              className="grid size-11 place-items-center rounded-full bg-deep/70 text-ink backdrop-blur-sm transition-colors hover:bg-deep/90 hover:text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary"
             >
               <X className="size-3.5" aria-hidden />
             </button>
@@ -264,9 +290,9 @@ export function OfficeVideo({
         {/* Branded control bar */}
         <div
           className={cn(
-            "absolute inset-x-0 bottom-0 bg-gradient-to-t from-deep/95 via-deep/55 to-transparent px-3 pb-2.5 pt-10 transition-opacity duration-200",
+            "pointer-events-none absolute inset-x-0 bottom-0 bg-gradient-to-t from-deep/95 via-deep/55 to-transparent px-2 pb-1 pt-5 transition-opacity duration-200 sm:px-3 sm:pb-2",
             playing
-              ? "opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
+              ? "opacity-100 pointer-fine:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100"
               : "opacity-100",
           )}
         >
@@ -281,25 +307,32 @@ export function OfficeVideo({
             step={0.05}
             value={current}
             onChange={(e) => seek(Number(e.target.value))}
-            className="h-1.5 w-full cursor-pointer rounded-full accent-pj-secondary"
+            disabled={!ready}
+            aria-valuetext={fmt(current) + " of " + fmt(duration)}
+            className="pointer-events-auto block h-6 w-full cursor-pointer rounded-full accent-pj-secondary pointer-coarse:h-11"
             aria-label="Seek"
           />
-          <div className="mt-2 flex items-center gap-2 sm:gap-2.5">
+          <div className="pointer-events-auto flex items-center gap-1 sm:gap-2">
             <button
               type="button"
               onClick={togglePlay}
               aria-label={playing ? "Pause" : "Play"}
-              className="grid size-9 place-items-center rounded-full bg-pj-primary text-white shadow-[0_10px_30px_-10px_rgba(120,81,169,0.9)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary"
+              className="grid size-11 shrink-0 place-items-center rounded-full bg-pj-primary text-white shadow-[0_10px_30px_-10px_rgba(120,81,169,0.9)] transition-transform hover:scale-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-pj-secondary"
             >
               {playing ? (
                 <Pause className="size-4" fill="currentColor" aria-hidden />
               ) : (
-                <Play className="size-4 translate-x-px" fill="currentColor" aria-hidden />
+                <Play
+                  className="size-4 translate-x-px"
+                  fill="currentColor"
+                  aria-hidden
+                />
               )}
             </button>
             <button
               type="button"
               onClick={stop}
+              disabled={!ready}
               aria-label="Stop"
               className={ctrlBtn}
             >
@@ -309,6 +342,7 @@ export function OfficeVideo({
               type="button"
               onClick={toggleMute}
               aria-label={muted ? "Unmute" : "Mute"}
+              title={muted ? "Unmute" : "Mute"}
               className={ctrlBtn}
             >
               {muted ? (
@@ -317,10 +351,18 @@ export function OfficeVideo({
                 <Volume2 className="size-4" aria-hidden />
               )}
             </button>
-            <span className="ml-1 text-xs font-medium tabular-nums text-ink-muted">
+            <span className="ml-1 whitespace-nowrap text-xs font-medium tabular-nums text-white">
               {fmt(current)} <span className="text-ink-muted/50">/</span>{" "}
               {fmt(duration)}
             </span>
+            {!floating && ready && (
+              <span
+                title="YouTube adjusts quality to your connection"
+                className="ml-3 hidden rounded-full bg-black/50 px-2.5 py-1 text-xs font-medium text-white sm:block"
+              >
+                Auto{quality && " · " + quality}
+              </span>
+            )}
             {!floating && (
               <button
                 type="button"

@@ -12,13 +12,10 @@ const georama = localFont({
   preload: true,
   fallback: ["system-ui", "Segoe UI", "Roboto", "Helvetica", "Arial", "sans-serif"],
   src: [
-    { path: "./fonts/Georama-Light.ttf", weight: "300", style: "normal" },
-    { path: "./fonts/Georama-Regular.ttf", weight: "400", style: "normal" },
-    { path: "./fonts/Georama-Italic.ttf", weight: "400", style: "italic" },
-    { path: "./fonts/Georama-Medium.ttf", weight: "500", style: "normal" },
-    { path: "./fonts/Georama-Bold.ttf", weight: "700", style: "normal" },
-    { path: "./fonts/Georama-BoldItalic.ttf", weight: "700", style: "italic" },
-    { path: "./fonts/Georama-ExtraBold.ttf", weight: "800", style: "normal" },
+    { path: "./fonts/Georama-Regular.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/Georama-Medium.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/Georama-Bold.woff2", weight: "700", style: "normal" },
+    { path: "./fonts/Georama-ExtraBold.woff2", weight: "800", style: "normal" },
   ],
 });
 
@@ -89,6 +86,7 @@ export default function RootLayout({
     // as a mismatch. It only silences this element's own attributes.
     <html
       lang="en"
+      data-scroll-behavior="smooth"
       className={`dark ${georama.variable}`}
       suppressHydrationWarning
     >

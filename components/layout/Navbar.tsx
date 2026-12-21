@@ -4,12 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ArrowUpRight, ChevronDown, X } from "lucide-react";
-import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import { Presence } from "@radix-ui/react-presence";
 import { cn } from "@/lib/utils";
 import { SITE } from "@/content/site";
 import type { NavLink } from "@/content/types";
-
-const EASE = [0.16, 1, 0.3, 1] as const;
 
 function Wordmark({ onClick }: { onClick?: () => void }) {
   return (
@@ -41,7 +39,6 @@ function Wordmark({ onClick }: { onClick?: () => void }) {
 function NavGroup({ link, active }: { link: NavLink; active: boolean }) {
   const [open, setOpen] = useState(false);
   const pathname = usePathname();
-  const reduce = useReducedMotion();
   const ref = useRef<HTMLDivElement | null>(null);
 
   // No "close on pathname change" effect: every item closes the menu in its
@@ -88,48 +85,43 @@ function NavGroup({ link, active }: { link: NavLink; active: boolean }) {
         />
       </button>
 
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={reduce ? false : { opacity: 0, y: -6 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={reduce ? { opacity: 0 } : { opacity: 0, y: -6 }}
-            transition={{ duration: 0.18, ease: EASE }}
-            // `pt-2` rather than `mt-2`: the gap below the button has to stay
-            // part of the hoverable area, or crossing it closes the menu.
-            className="absolute left-1/2 top-full z-10 w-56 -translate-x-1/2 pt-2"
+      <Presence present={open}>
+        <div
+          data-open={open}
+          inert={!open}
+          // `pt-2` rather than `mt-2`: the gap below the button has to stay
+          // part of the hoverable area, or crossing it closes the menu.
+          className="nav-dropdown absolute left-1/2 top-full z-10 w-56 -translate-x-1/2 pt-2"
+        >
+          <div
+            role="menu"
+            className="overflow-hidden rounded-2xl border border-line bg-deep/95 p-1.5 shadow-[0_24px_60px_-24px_rgba(124,60,180,0.9)] backdrop-blur-xl"
           >
-            <div
-              role="menu"
-              className="overflow-hidden rounded-2xl border border-line bg-deep/95 p-1.5 shadow-[0_24px_60px_-24px_rgba(124,60,180,0.9)] backdrop-blur-xl"
-            >
-              {link.children?.map((child) => (
-                <Link
-                  key={child.href}
-                  href={child.href}
-                  role="menuitem"
-                  onClick={() => setOpen(false)}
-                  className={cn(
-                    "block rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150",
-                    pathname === child.href
-                      ? "bg-panel-strong text-ink"
-                      : "text-ink-muted hover:bg-panel hover:text-ink",
-                  )}
-                >
-                  {child.label}
-                </Link>
-              ))}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+            {link.children?.map((child) => (
+              <Link
+                key={child.href}
+                href={child.href}
+                role="menuitem"
+                onClick={() => setOpen(false)}
+                className={cn(
+                  "block rounded-xl px-3 py-2 text-sm font-medium transition-colors duration-150",
+                  pathname === child.href
+                    ? "bg-panel-strong text-ink"
+                    : "text-ink-muted hover:bg-panel hover:text-ink",
+                )}
+              >
+                {child.label}
+              </Link>
+            ))}
+          </div>
+        </div>
+      </Presence>
     </div>
   );
 }
 
 export function Navbar() {
   const pathname = usePathname();
-  const reduce = useReducedMotion();
   const [scrolled, setScrolled] = useState(false);
   const [open, setOpen] = useState(false);
   /** Which mobile group is expanded. One at a time, accordion-style. */
@@ -167,7 +159,7 @@ export function Navbar() {
     isActive(link.href) || !!link.children?.some((c) => isActive(c.href));
 
   return (
-    <header className="fixed inset-x-0 top-0 z-50">
+    <header className="fixed inset-x-0 top-0 z-[65]">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-4 pt-4 sm:px-6">
         {/* The island */}
         <div
@@ -244,120 +236,59 @@ export function Navbar() {
       </div>
 
       {/* Mobile full-screen overlay */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.25 }}
-            className="fixed inset-0 top-0 z-40 flex flex-col overflow-y-auto bg-deep/95 backdrop-blur-2xl lg:hidden"
-          >
-            {/* The menu owns its own header. The floating island sits behind
+      <Presence present={open}>
+        <div
+          data-open={open}
+          inert={!open}
+          className="nav-overlay fixed inset-0 top-0 z-40 flex flex-col overflow-y-auto bg-deep/95 backdrop-blur-2xl lg:hidden"
+        >
+          {/* The menu owns its own header. The floating island sits behind
                 this sheet, so without one the panel opened with no mark and no
                 obvious way back out. */}
-            <div className="flex items-center justify-between px-6 pt-6">
-              <Link
-                href="/"
-                onClick={closeMenu}
-                className="flex items-center gap-2.5 font-display text-base font-semibold tracking-tight text-ink"
-              >
-                <img
-                  src="/logo.svg"
-                  alt="Doxa Innovations logo"
-                  className="size-8 shrink-0 brightness-125 drop-shadow-[0_0_10px_rgba(178,119,211,0.6)]"
-                />
-                Doxa Innovations
-              </Link>
-              <button
-                type="button"
-                onClick={closeMenu}
-                aria-label="Close menu"
-                className="grid size-11 place-items-center rounded-full border border-line bg-panel text-ink transition-colors duration-200 hover:bg-panel-strong"
-              >
-                <X className="size-5" strokeWidth={2} aria-hidden />
-              </button>
-            </div>
+          <div className="flex items-center justify-between px-6 pt-6">
+            <Link
+              href="/"
+              onClick={closeMenu}
+              className="flex items-center gap-2.5 font-display text-base font-semibold tracking-tight text-ink"
+            >
+              <img
+                src="/logo.svg"
+                alt="Doxa Innovations logo"
+                className="size-8 shrink-0 brightness-125 drop-shadow-[0_0_10px_rgba(178,119,211,0.6)]"
+              />
+              Doxa Innovations
+            </Link>
+            <button
+              type="button"
+              onClick={closeMenu}
+              aria-label="Close menu"
+              className="grid size-11 place-items-center rounded-full border border-line bg-panel text-ink transition-colors duration-200 hover:bg-panel-strong"
+            >
+              <X className="size-5" strokeWidth={2} aria-hidden />
+            </button>
+          </div>
 
-            <nav className="mt-8 flex flex-col gap-1 px-6 pb-10">
-              {SITE.mainNav.map((link, i) => {
-                const expanded = openGroup === link.href;
-                return (
-                  <motion.div
-                    key={link.href}
-                    initial={reduce ? false : { opacity: 0, y: 16 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.06 + i * 0.05, ease: EASE }}
-                  >
-                    {link.children?.length ? (
-                      <div className="border-b border-line">
-                        {/* Collapsed by default now: the flat list read as one
+          <nav className="mt-8 flex flex-col gap-1 px-6 pb-10">
+            {SITE.mainNav.map((link, i) => {
+              const expanded = openGroup === link.href;
+              return (
+                <div
+                  key={link.href}
+                  className="nav-entry"
+                  style={{ animationDelay: `${60 + i * 50}ms` }}
+                >
+                  {link.children?.length ? (
+                    <div className="border-b border-line">
+                      {/* Collapsed by default now: the flat list read as one
                             long undifferentiated column with no sense of which
                             items belonged together. */}
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setOpenGroup(expanded ? null : link.href)
-                          }
-                          aria-expanded={expanded}
-                          className="group flex w-full items-center justify-between py-4 text-left"
-                        >
-                          <span className="flex items-center gap-3">
-                            <span className="w-6 text-xs font-semibold tabular-nums text-brand">
-                              {String(i + 1).padStart(2, "0")}
-                            </span>
-                            <span
-                              className={cn(
-                                "font-display text-2xl font-medium transition-colors duration-200",
-                                isGroupActive(link) ? "text-brand" : "text-ink",
-                              )}
-                            >
-                              {link.label}
-                            </span>
-                          </span>
-                          <ChevronDown
-                            aria-hidden
-                            strokeWidth={2}
-                            className={cn(
-                              "size-5 text-ink-muted transition-transform duration-300",
-                              expanded && "rotate-180 text-brand",
-                            )}
-                          />
-                        </button>
-
-                        <div
-                          className={cn(
-                            "grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
-                            expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
-                          )}
-                        >
-                          <div className="overflow-hidden">
-                            <div className="flex flex-col gap-1 pb-3 pl-9">
-                              {link.children.map((child) => (
-                                <Link
-                                  key={child.href}
-                                  href={child.href}
-                                  onClick={closeMenu}
-                                  className={cn(
-                                    "rounded-lg py-2 pl-3 text-lg font-medium transition-colors duration-200",
-                                    "border-l border-line hover:border-brand hover:text-ink",
-                                    pathname === child.href
-                                      ? "border-brand text-ink"
-                                      : "text-ink-muted",
-                                  )}
-                                >
-                                  {child.label}
-                                </Link>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                    ) : (
-                      <Link
-                        href={link.href}
-                        onClick={closeMenu}
-                        className="group flex items-center justify-between border-b border-line py-4"
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setOpenGroup(expanded ? null : link.href)
+                        }
+                        aria-expanded={expanded}
+                        className="group flex w-full items-center justify-between py-4 text-left"
                       >
                         <span className="flex items-center gap-3">
                           <span className="w-6 text-xs font-semibold tabular-nums text-brand">
@@ -366,41 +297,92 @@ export function Navbar() {
                           <span
                             className={cn(
                               "font-display text-2xl font-medium transition-colors duration-200",
-                              isActive(link.href) ? "text-brand" : "text-ink",
+                              isGroupActive(link) ? "text-brand" : "text-ink",
                             )}
                           >
                             {link.label}
                           </span>
                         </span>
-                        <ArrowUpRight
+                        <ChevronDown
                           aria-hidden
                           strokeWidth={2}
-                          className="size-5 text-ink-muted transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand"
+                          className={cn(
+                            "size-5 text-ink-muted transition-transform duration-300",
+                            expanded && "rotate-180 text-brand",
+                          )}
                         />
-                      </Link>
-                    )}
-                  </motion.div>
-                );
-              })}
-              <motion.div
-                initial={reduce ? false : { opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, ease: EASE }}
-                className="mt-8"
+                      </button>
+
+                      <div
+                        className={cn(
+                          "grid transition-[grid-template-rows] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]",
+                          expanded ? "grid-rows-[1fr]" : "grid-rows-[0fr]",
+                        )}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="flex flex-col gap-1 pb-3 pl-9">
+                            {link.children.map((child) => (
+                              <Link
+                                key={child.href}
+                                href={child.href}
+                                onClick={closeMenu}
+                                className={cn(
+                                  "rounded-lg py-2 pl-3 text-lg font-medium transition-colors duration-200",
+                                  "border-l border-line hover:border-brand hover:text-ink",
+                                  pathname === child.href
+                                    ? "border-brand text-ink"
+                                    : "text-ink-muted",
+                                )}
+                              >
+                                {child.label}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <Link
+                      href={link.href}
+                      onClick={closeMenu}
+                      className="group flex items-center justify-between border-b border-line py-4"
+                    >
+                      <span className="flex items-center gap-3">
+                        <span className="w-6 text-xs font-semibold tabular-nums text-brand">
+                          {String(i + 1).padStart(2, "0")}
+                        </span>
+                        <span
+                          className={cn(
+                            "font-display text-2xl font-medium transition-colors duration-200",
+                            isActive(link.href) ? "text-brand" : "text-ink",
+                          )}
+                        >
+                          {link.label}
+                        </span>
+                      </span>
+                      <ArrowUpRight
+                        aria-hidden
+                        strokeWidth={2}
+                        className="size-5 text-ink-muted transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-brand"
+                      />
+                    </Link>
+                  )}
+                </div>
+              );
+            })}
+            <div className="nav-entry mt-8" style={{ animationDelay: "400ms" }}>
+              <Link
+                href="/contact"
+                onClick={closeMenu}
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-4 text-base font-medium text-primary-foreground shadow-[0_16px_44px_-12px_rgba(178,119,211,0.95)]"
               >
-                <Link
-                  href="/contact"
-                  onClick={closeMenu}
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-primary py-4 text-base font-medium text-primary-foreground shadow-[0_16px_44px_-12px_rgba(178,119,211,0.95)]"
-                >
-                  Contact us
-                  <ArrowUpRight className="size-4" strokeWidth={2} />
-                </Link>
-              </motion.div>
-            </nav>
-          </motion.div>
-        )}
-      </AnimatePresence>
+                Contact us
+                <ArrowUpRight className="size-4" strokeWidth={2} />
+              </Link>
+            </div>
+          </nav>
+        </div>
+      </Presence>
     </header>
   );
 }

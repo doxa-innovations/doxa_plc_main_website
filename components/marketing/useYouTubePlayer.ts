@@ -30,32 +30,20 @@ interface YTPlayer {
   getCurrentTime(): number;
   getDuration(): number;
   destroy(): void;
-  /** Deprecated upstream and may be absent — always call through askForBestQuality. */
-  setPlaybackQuality?: (quality: string) => void;
-  getAvailableQualityLevels?: () => string[];
+  getVolume(): number;
+  setVolume(volume: number): void;
 }
 
-/**
- * Ask for the best stream the video actually has.
- *
- * Read this before trying to force a resolution: YouTube DEPRECATED
- * programmatic quality selection. `setPlaybackQuality` is documented as a
- * suggestion the player is free to ignore, and it usually does — quality is
- * chosen from bandwidth, and from the size the player is rendered at.
- *
- * So the call below is the polite half, and the layout is the half that works:
- * the iframe is sized to the container's real pixels (width/height 100% on an
- * `inset-0` wrapper), because a player rendered small is served a small stream
- * no matter what is requested here. Shrinking the video's container is what
- * would actually cost quality.
- */
-function askForBestQuality(player: YTPlayer) {
-  const levels = player.getAvailableQualityLevels?.();
-  // Ordered best-first by the API, so index 0 is the highest this video has.
-  const best = levels?.[0];
-  if (best) player.setPlaybackQuality?.(best);
-  else player.setPlaybackQuality?.("highres");
-}
+const RESOLUTIONS: Record<string, string> = {
+  tiny: "144p",
+  small: "240p",
+  medium: "360p",
+  large: "480p",
+  hd720: "720p",
+  hd1080: "1080p",
+  hd1440: "1440p",
+  hd2160: "2160p",
+};
 
 interface YTPlayerEvent {
   data: number;
@@ -75,6 +63,8 @@ declare global {
           playerVars?: Record<string, string | number>;
           events?: {
             onReady?: (e: YTPlayerEvent) => void;
+            onError?: () => void;
+            onPlaybackQualityChange?: (e: { data: string }) => void;
             onStateChange?: (e: YTPlayerEvent) => void;
           };
         },
@@ -97,7 +87,7 @@ let apiPromise: Promise<void> | null = null;
 function loadIframeApi(): Promise<void> {
   if (apiPromise) return apiPromise;
 
-  apiPromise = new Promise<void>((resolve) => {
+  apiPromise = new Promise<void>((resolve, reject) => {
     if (window.YT?.Player) {
       resolve();
       return;
@@ -113,6 +103,11 @@ function loadIframeApi(): Promise<void> {
     // stored on the visitor's device.
     script.src = "https://www.youtube.com/iframe_api";
     script.async = true;
+    script.onerror = () => {
+      script.remove();
+      apiPromise = null;
+      reject(new Error("YouTube could not load"));
+    };
     document.head.appendChild(script);
   });
 
@@ -126,6 +121,9 @@ export interface YouTubeController {
   activated: boolean;
   playing: boolean;
   muted: boolean;
+  quality: string;
+  error: boolean;
+  ready: boolean;
   current: number;
   duration: number;
   activate: () => void;
@@ -142,6 +140,39 @@ export function useYouTubePlayer(videoId: string): YouTubeController {
   const [activated, setActivated] = useState(false);
   const [playing, setPlaying] = useState(false);
   const [muted, setMuted] = useState(false);
+  const [quality, setQuality] = useState("");
+  const [error, setError] = useState(false);
+  const [ready, setReady] = useState(false);
+  // Commands cross an iframe boundary. A synchronous isMuted() after mute()
+  // returns the previous value. Keep intent separate until the player confirms.
+  const requestedMute = useRef<boolean | null>(null);
+  const audioTimer = useRef<number | undefined>(undefined);
+  const syncAudio = useCallback((player: YTPlayer) => {
+    if (requestedMute.current === null) {
+      setMuted(player.isMuted() || player.getVolume() === 0);
+    }
+  }, []);
+  const applyAudio = useCallback((player: YTPlayer, mute: boolean) => {
+    window.clearTimeout(audioTimer.current);
+    requestedMute.current = mute;
+    setMuted(mute);
+    if (mute) player.mute();
+    else {
+      if (player.getVolume() === 0) player.setVolume(75);
+      player.unMute();
+    }
+    let attempts = 0;
+    function confirm() {
+      if (playerRef.current !== player || requestedMute.current !== mute)
+        return;
+      const actual = player.isMuted() || player.getVolume() === 0;
+      if (actual === mute || ++attempts >= 10) {
+        requestedMute.current = null;
+        setMuted(actual);
+      } else audioTimer.current = window.setTimeout(confirm, 120);
+    }
+    audioTimer.current = window.setTimeout(confirm, 120);
+  }, []);
   const [current, setCurrent] = useState(0);
   const [duration, setDuration] = useState(0);
 
@@ -149,57 +180,75 @@ export function useYouTubePlayer(videoId: string): YouTubeController {
     if (activated) return;
     setActivated(true);
 
-    void loadIframeApi().then(() => {
-      const host = containerRef.current;
-      if (!host || !window.YT || playerRef.current) return;
+    void loadIframeApi()
+      .then(() => {
+        const host = containerRef.current;
+        if (!host || !window.YT || playerRef.current) return;
 
-      playerRef.current = new window.YT.Player(host, {
-        videoId,
-        host: "https://www.youtube-nocookie.com",
-        // The API REPLACES the container element with the iframe, so the
-        // container's own classes are gone by the time it renders. Sizing has
-        // to come through here; the wrapper around it is what positions it.
-        width: "100%",
-        height: "100%",
-        playerVars: {
-          // No YouTube chrome: our control bar is the only UI.
-          controls: 0,
-          // No related-video grid at the end, no keyboard shortcuts fighting
-          // ours, no annotations, no fullscreen button we did not draw.
-          rel: 0,
-          disablekb: 1,
-          iv_load_policy: 3,
-          fs: 0,
-          playsinline: 1,
-          // The click that activated the player is the user gesture that makes
-          // this allowed. If a browser refuses it anyway the play button simply
-          // stays up, which is a safe failure.
-          autoplay: 1,
-          origin: window.location.origin,
-        },
-        events: {
-          onReady: (e) => {
-            setDuration(e.target.getDuration());
-            setMuted(e.target.isMuted());
-            askForBestQuality(e.target);
-            e.target.playVideo();
+        const mount = document.createElement("div");
+        host.replaceChildren(mount);
+        playerRef.current = new window.YT.Player(mount, {
+          videoId,
+          host: "https://www.youtube-nocookie.com",
+          // The API REPLACES the container element with the iframe, so the
+          // container's own classes are gone by the time it renders. Sizing has
+          // to come through here; the wrapper around it is what positions it.
+          width: "100%",
+          height: "100%",
+          playerVars: {
+            // No YouTube chrome: our control bar is the only UI.
+            controls: 0,
+            // No related-video grid at the end, no keyboard shortcuts fighting
+            // ours, no annotations, no fullscreen button we did not draw.
+            rel: 0,
+            disablekb: 1,
+            iv_load_policy: 3,
+            fs: 0,
+            playsinline: 1,
+            // The click that activated the player is the user gesture that makes
+            // this allowed. If a browser refuses it anyway the play button simply
+            // stays up, which is a safe failure.
+            autoplay: 1,
+            origin: window.location.origin,
           },
-          onStateChange: (e) => {
-            const state = window.YT?.PlayerState;
-            if (!state) return;
-            setPlaying(e.data === state.PLAYING);
-            if (e.data === state.PLAYING || e.data === state.ENDED) {
+          events: {
+            onReady: (e) => {
               setDuration(e.target.getDuration());
-              // The full ladder is only known once playback has begun; asking
-              // again here is what actually reaches the top rung, since at
-              // onReady getAvailableQualityLevels is often still empty.
-              if (e.data === state.PLAYING) askForBestQuality(e.target);
-            }
+              setReady(true);
+              if (requestedMute.current !== null)
+                applyAudio(e.target, requestedMute.current);
+              else syncAudio(e.target);
+              e.target.playVideo();
+            },
+            // YouTube selects the stream from connection and rendered size.
+            onPlaybackQualityChange: ({ data }) =>
+              setQuality(RESOLUTIONS[data] ?? ""),
+            onError: () => {
+              setPlaying(false);
+              setError(true);
+            },
+            onStateChange: (e) => {
+              const state = window.YT?.PlayerState;
+              if (!state) return;
+              setPlaying(e.data === state.PLAYING);
+              if (e.data === state.PLAYING || e.data === state.ENDED) {
+                setDuration(e.target.getDuration());
+                syncAudio(e.target);
+              }
+            },
           },
-        },
+        });
+      })
+      .catch(() => {
+        if (containerRef.current) setError(true);
       });
-    });
-  }, [activated, videoId]);
+  }, [activated, videoId, applyAudio, syncAudio]);
+
+  useEffect(() => {
+    if (!activated || ready || error) return;
+    const timer = window.setTimeout(() => setError(true), 15000);
+    return () => window.clearTimeout(timer);
+  }, [activated, ready, error]);
 
   // The IFrame API has no `timeupdate` event, so the scrubber is polled. Only
   // while playing — a paused player's time cannot move on its own.
@@ -209,18 +258,20 @@ export function useYouTubePlayer(videoId: string): YouTubeController {
       const player = playerRef.current;
       if (!player) return;
       setCurrent(player.getCurrentTime());
+      syncAudio(player);
       const d = player.getDuration();
       if (d) setDuration(d);
     }, 250);
     return () => window.clearInterval(id);
-  }, [playing]);
+  }, [playing, syncAudio]);
 
   useEffect(() => {
     return () => {
+      window.clearTimeout(audioTimer.current);
       playerRef.current?.destroy();
       playerRef.current = null;
     };
-  }, []);
+  }, [error]);
 
   const toggle = useCallback(() => {
     const player = playerRef.current;
@@ -228,38 +279,48 @@ export function useYouTubePlayer(videoId: string): YouTubeController {
       activate();
       return;
     }
+    if (!ready) return;
     if (playing) player.pauseVideo();
     else player.playVideo();
-  }, [activate, playing]);
+  }, [activate, playing, ready]);
 
   const stop = useCallback(() => {
     const player = playerRef.current;
-    if (!player) return;
+    if (!player || !ready) return;
     player.pauseVideo();
     player.seekTo(0, true);
     setCurrent(0);
-  }, []);
+  }, [ready]);
 
   const toggleMute = useCallback(() => {
     const player = playerRef.current;
-    if (!player) return;
-    if (player.isMuted()) player.unMute();
-    else player.mute();
-    setMuted(player.isMuted());
-  }, []);
+    const next = !(requestedMute.current ?? muted);
+    if (player && ready) applyAudio(player, next);
+    else {
+      // A visitor may choose muted playback before pressing play.
+      requestedMute.current = next;
+      setMuted(next);
+    }
+  }, [applyAudio, muted, ready]);
 
-  const seek = useCallback((seconds: number) => {
-    const player = playerRef.current;
-    if (!player) return;
-    player.seekTo(seconds, true);
-    setCurrent(seconds);
-  }, []);
+  const seek = useCallback(
+    (seconds: number) => {
+      const player = playerRef.current;
+      if (!player || !ready) return;
+      player.seekTo(seconds, true);
+      setCurrent(seconds);
+    },
+    [ready],
+  );
 
   return {
     containerRef,
     activated,
     playing,
     muted,
+    quality,
+    error,
+    ready,
     current,
     duration,
     activate,

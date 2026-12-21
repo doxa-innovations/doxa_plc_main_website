@@ -24,7 +24,6 @@ export default async function TeamPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Team"
         title="The people behind Doxa"
         lead="The founders and engineers who build your product, in a fully-equipped office in Bishoftu, with a shared standard for everything we ship."
       />

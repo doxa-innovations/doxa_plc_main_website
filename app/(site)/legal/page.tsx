@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { buildMetadata } from "@/lib/metadata";
 import { PageHeader } from "@/components/layout/PageHeader";
 import { Section } from "@/components/layout/Section";
@@ -19,15 +20,15 @@ const POLICIES = [
   },
   {
     title: "The contract process",
-    body: "We use an internationally accepted digital contract (DocuSign or equivalent). It specifies the milestone payment schedule, the transfer of all deliverables to you on final payment, dispute-resolution terms, and our full legal details. You review and sign before any work, and any payment, begins.",
+    body: "Both parties sign a written digital agreement. It specifies the milestone payment schedule, the transfer of all deliverables to you on final payment, dispute-resolution terms, and our full legal details. You review and sign before any work, and any payment, begins.",
   },
   {
     title: "Payment policy",
-    body: "There is never a full upfront payment. The typical model is 30% to begin, 40% at mid-delivery, and 30% on final delivery. We accept PayPal and bank transfer to our US bank account, and invoice in US Dollars or Euros per your preference. We do not use Wise.",
+    body: "There is never a full upfront payment. The typical model is 30% to begin, 40% at mid-delivery, and 30% on final delivery. Check the payment method, currency, account holder and due dates on your invoice. If bank details change, confirm the instructions with us by phone before sending money.",
   },
   {
     title: "Intellectual property",
-    body: "You own everything. Upon final payment, 100% of the source code, design files, and assets transfer to you, no exceptions, no code held hostage.",
+    body: "Upon final payment, the custom source code, design files and assets we create for your project transfer to you under the agreement. Third-party software and licensed materials remain subject to their licences.",
   },
 ];
 
@@ -36,9 +37,8 @@ export default async function LegalPage() {
   return (
     <>
       <PageHeader
-        eyebrow="Legal & Trust"
         title="Our legal standing, in the open"
-        lead="Most agencies don't have a page like this. That's exactly why we do, read and verify everything before you even reach out."
+        lead="Check our company registration, confirm who you will contract with and review our policies before making a payment."
       />
 
       <Section variant="muted" frame>
@@ -50,6 +50,11 @@ export default async function LegalPage() {
             </div>
           </Reveal>
 
+          <div className="mt-10 space-y-3">
+            <h2 className="font-display text-2xl font-semibold">Before you sign</h2>
+            <p className="leading-7 text-ink-muted">Compare the registered company name with the name on your proposal and contract. Ask us to show the registration during your discovery call. If a detail differs, pause and contact us through the published channels.</p>
+            <p className="leading-7 text-ink-muted">Keep the signed scope, payment schedule and written changes together. If someone sends an unexpected invoice or asks for a password, verify the request independently before responding.</p>
+          </div>
           <div className="mt-12 space-y-8">
             {POLICIES.map((p) => (
               <Reveal key={p.title}>
@@ -60,6 +65,11 @@ export default async function LegalPage() {
               </Reveal>
             ))}
           </div>
+          <nav aria-label="Policies and contact" className="mt-10 flex flex-wrap gap-x-6 border-t border-line pt-6 font-semibold text-brand [&_a]:inline-flex [&_a]:min-h-11 [&_a]:items-center [&_a:hover]:underline">
+            <Link href="/terms">Website and project terms</Link>
+            <Link href="/privacy">Privacy policy</Link>
+            <Link href="/contact">Contact us</Link>
+          </nav>
         </div>
       </Section>
     </>

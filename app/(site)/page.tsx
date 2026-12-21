@@ -30,49 +30,30 @@ import { Section } from "@/components/layout/Section";
 import { SectionHeading } from "@/components/SectionHeading";
 import { Reveal } from "@/components/Reveal";
 import { Hero } from "@/components/sections/Hero";
-import { ProcessStaircase } from "@/components/sections/ProcessStaircase";
+import { ProcessOrbit } from "@/components/sections/ProcessOrbit";
+import { ServiceGallery } from "@/components/sections/ServiceGallery";
 import type { ShowcaseItem } from "@/components/sections/HeroShowcase";
 import { ClientLogos } from "@/components/marketing/ClientLogos";
-import { ServiceCard } from "@/components/marketing/ServiceCard";
 import { ProjectCard } from "@/components/marketing/ProjectCard";
 import { TrustSignals } from "@/components/marketing/TrustSignals";
-import { TestimonialCarousel } from "@/components/marketing/TestimonialCarousel";
-import { LeadWizard } from "@/components/marketing/LeadWizard";
+import { Testimonials } from "@/components/marketing/Testimonials";
+import { DeferredLeadWizard } from "@/components/marketing/DeferredLeadWizard";
 import { OfficeVideo } from "@/components/marketing/OfficeVideo";
 import { Button } from "@/components/ui/button";
 
 export const metadata = buildMetadata({ path: "/" });
 
-/**
- * The hero deck, left to right.
- *
- * Lives here rather than inside Hero because Hero is a client component and
- * cannot query the CMS. A string is a project slug, resolved against the
- * published projects; an object is a screenshot supplied directly.
- */
-const HERO_SHOWCASE: (string | ShowcaseItem)[] = [
+// Resolve each card from published work, including the new Fida case study.
+const HERO_SHOWCASE = [
   "kla-construction-equipment",
-  // Screenshot-only: shipped work that has no case study written up yet, so
-  // there is no CMS project to resolve. Listed inline rather than inventing a
-  // half-empty project record that would also surface on /works.
-  {
-    slug: "fida",
-    client: "Fida",
-    title: "Food, parcel and essentials delivery in Bishoftu",
-    coverImage: "/work/fida.png",
-  },
+  "fida-delivery",
   "lce-church",
   "classic-noodle-burger",
-  {
-    slug: "dubs",
-    client: "DUBS",
-    title: "Disc golf club site, Vollrath Park, Sheboygan WI",
-    coverImage: "/work/dubs.png",
-  },
+  "dubs-disc-golf-center-dubs-disc",
 ];
 
 /**
- * Which card is centred on load. The deck rotates from there.
+ * Which project sits at the front of the showcase.
  *
  * A slug rather than a position, because `showcase` below drops any entry whose
  * project is unpublished or renamed. A numeric index survives that silently and
@@ -84,14 +65,7 @@ const HERO_INITIAL_SLUG = "classic-noodle-burger";
 const MICRO_TRUST = [
   { icon: ShieldCheck, label: "Legally registered PLC", sub: "TIN & VAT on file" },
   { icon: FileCheck2, label: "You own 100% of the code", sub: "transferred on final payment" },
-  { icon: ScrollText, label: "No upfront payment", sub: "30 / 40 / 30 by milestone" },
-];
-
-const STEPS = [
-  { n: 1, title: "Free discovery call", body: "We talk and listen. No sales pitch, no commitment." },
-  { n: 2, title: "Proposal & contract", body: "A clear proposal and a legal digital contract, signed together." },
-  { n: 3, title: "Build & review", body: "We build in stages. You approve before we move forward." },
-  { n: 4, title: "Launch & support", body: "We deploy, hand over everything, and stay available." },
+  { icon: ScrollText, label: "No full upfront payment", sub: "30 / 40 / 30 by milestone" },
 ];
 
 function BentoCell({
@@ -146,13 +120,13 @@ export default async function HomePage() {
     ]);
 
   const featured = projects.filter((p) => p.featured);
-  // Keep the declared order. Strings resolve against the CMS and drop out if
-  // the project is unpublished or renamed; inline entries are used as-is.
-  const showcase = HERO_SHOWCASE.map((entry) =>
-    typeof entry === "string"
-      ? projects.find((p) => p.slug === entry)
-      : entry,
-  ).filter((p): p is NonNullable<typeof p> => Boolean(p));
+  // Full case studies, including long descriptions, stay on the server.
+  const showcase = HERO_SHOWCASE.flatMap<ShowcaseItem>((slug) => {
+    const project = projects.find((p) => p.slug === slug);
+    if (!project) return [];
+    const { client, title, coverImage } = project;
+    return [{ slug, client, title, coverImage }];
+  });
 
   // -1 (the slug resolved to nothing) becomes 0, so the deck always has a card
   // at the front rather than starting one index before the first.
@@ -169,7 +143,7 @@ export default async function HomePage() {
       <section className="border-y border-line bg-deep/60">
         <Container>
           {/* Mobile: a single, barely-there line so it never competes for attention */}
-          <p className="py-2.5 text-center text-[0.6rem] leading-relaxed text-ink-muted/60 sm:hidden">
+          <p className="py-2.5 text-center text-[0.72rem] leading-relaxed text-ink-muted sm:hidden">
             {MICRO_TRUST.map((t) => t.label).join("  ·  ")}
           </p>
           {/* sm and up: the full credential strip */}
@@ -191,51 +165,14 @@ export default async function HomePage() {
 
       <ClientLogos />
 
-      {/* Services */}
-      <Section variant="muted" frame>
-        <Reveal>
-          <SectionHeading
-            title="Software and digital products, end to end"
-            lead="From a landing page to a multi-campus platform, we build it, ship it, and maintain it."
-          />
-        </Reveal>
-        <Reveal delay={0.05}>
-          <div className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-            {services.map((service) => (
-              <ServiceCard key={service.slug} service={service} />
-            ))}
-          </div>
-        </Reveal>
-        <div className="mt-10 text-center">
-          <Button asChild variant="outline">
-            <Link href="/services">
-              Explore all services
-              <ArrowRight className="size-4" strokeWidth={1.75} />
-            </Link>
-          </Button>
-        </div>
-      </Section>
+      {services.length > 0 && (
+        <Section id="services" frame={false} grid={false}>
+          <ServiceGallery services={services} />
+        </Section>
+      )}
 
-      {/* Process, glowing numbered flow */}
-      <Section variant="surface">
-        <Reveal>
-          <SectionHeading
-            title="A process with no surprises"
-            lead="We lead with conversation, not invoices. Here's the path from hello to launch."
-          />
-        </Reveal>
-        <Reveal delay={0.05}>
-          <ProcessStaircase steps={STEPS} />
-        </Reveal>
-
-        <div className="mt-12 text-center">
-          <Button asChild variant="outline">
-            <Link href="/how-it-works">
-              See the full process
-              <ArrowRight className="size-4" strokeWidth={1.75} />
-            </Link>
-          </Button>
-        </div>
+      <Section id="process" className="defer-band border-t border-line" frame={false} grid={false}>
+        <ProcessOrbit />
       </Section>
 
       {/* Gallery */}
@@ -319,7 +256,7 @@ export default async function HomePage() {
           {/* Not wrapped in <Reveal>: it introduces a transform, which becomes
               the containing block for the Turnstile challenge iframe and can
               pin it to the wrong place on screen. */}
-          <LeadWizard
+          <DeferredLeadWizard
             turnstileSiteKey={turnstileSiteKey()}
             fallbackEmail={site.email}
           />
@@ -327,7 +264,7 @@ export default async function HomePage() {
       </Section>
 
       {/* Why Doxa, asymmetric bento */}
-      <Section variant="surface" frame grid>
+      <Section className="defer-band" variant="surface" frame grid>
         <Reveal>
           <SectionHeading
             eyebrow="Why Doxa"
@@ -352,7 +289,7 @@ export default async function HomePage() {
             />
             <BentoCell
               icon={Handshake}
-              title="No payment upfront"
+              title="Free discovery call"
               body="We start with a conversation. Payments happen at agreed milestones, protected by contract."
             />
             <BentoCell
@@ -367,7 +304,7 @@ export default async function HomePage() {
       </Section>
 
       {/* Featured work */}
-      <Section variant="muted" frame>
+      <Section className="defer-band" variant="muted" frame>
         <Reveal>
           <SectionHeading
             eyebrow="Selected work"
@@ -395,8 +332,8 @@ export default async function HomePage() {
       {/* Trust panel, editorial split — verifiable registration proof aimed at
           international clients; hidden from Ethiopian visitors. */}
       {!isEthiopia && (
-        <Section variant="surface">
-          <div className="grid items-center gap-10 lg:grid-cols-2">
+        <Section className="defer-band" variant="surface">
+          <div className="grid grid-cols-1 items-center gap-10 lg:grid-cols-2">
             <Reveal>
               <div className="text-center sm:text-left">
                 <h2 className="font-display text-3xl font-semibold tracking-[-0.03em] text-ink sm:text-4xl">
@@ -426,7 +363,7 @@ export default async function HomePage() {
           heading with nothing under it, is a bigger tell than no section at
           all. See content/testimonials.ts on why there are none by default. */}
       {testimonials.length > 0 && (
-        <Section variant="muted">
+        <Section className="defer-band" variant="muted">
           <Reveal>
             <SectionHeading
               title="In their words"
@@ -434,7 +371,7 @@ export default async function HomePage() {
             />
           </Reveal>
           <div className="mt-12">
-            <TestimonialCarousel testimonials={testimonials} />
+            <Testimonials testimonials={testimonials} />
           </div>
         </Section>
       )}
@@ -453,7 +390,7 @@ export default async function HomePage() {
             "Services",
             services.map((s) => ({
               name: s.name,
-              url: `${site.url}/services#${s.slug}`,
+              url: `${site.url}/services/${s.slug}`,
             })),
           ),
           itemListSchema(

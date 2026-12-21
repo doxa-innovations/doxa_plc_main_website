@@ -111,6 +111,8 @@ export interface Service {
   billing: ServiceBilling;
   /** Listed in the footer's Services column. */
   showInFooter: boolean;
+  exampleIds?: number[];
+  updatedAt?: string;
 }
 
 export type ProjectStatus = "live" | "in-development";
@@ -129,6 +131,7 @@ export interface ProjectTestimonial {
 }
 
 export interface Project {
+  id?: number;
   slug: string;
   title: string;
   client: string;
@@ -226,8 +229,12 @@ export interface ProcessStage {
   number: number;
   title: string;
   description: string;
-  /** Topical image (stock placeholder until brand assets land). */
   image: string;
+  alt: string;
+  slug: string;
+  timing: string;
+  action: string;
+  outcome: string;
 }
 
 export interface Testimonial {
